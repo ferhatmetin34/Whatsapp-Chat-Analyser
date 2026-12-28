@@ -194,6 +194,15 @@ def test_group_history():
     assert [e["kind"] for e in android] == ["added", "left"]
 
 
+def test_group_history_addresses_exporter_and_cleans_name():
+    _, events = cp.parse("\n".join([
+        "[01.01.2026 10:00:00] Ada: \u200eAda created the group “Kamp.”",
+        "[01.01.2026 10:00:00] Kamp: \u200eAda added you.",
+        "[01.01.2026 10:01:00] Kamp: \u200eYou added Can.", "[01.01.2026 10:02:00] Can: selam"]))
+    assert [(e["who"], e["people"], e["name"]) for e in events] == [
+        ("Ada", [], "Kamp"), ("Ada", ["Sen"], ""), ("Sen", ["Can"], "")]
+
+
 def test_random_laughs_are_separate():
     df = chat(["01.01.2026 10:00 - Ada: sjdkfjs", "01.01.2026 10:01 - Ada: hahaha", "01.01.2026 10:02 - Can: 😂"])
     people = stats.people_table(df)
