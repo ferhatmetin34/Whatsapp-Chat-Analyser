@@ -13,9 +13,12 @@ st.set_page_config(page_title="Whatsapp Chat Analyser", page_icon="💬", layout
 
 def analyse(name, raw):
     """Sohbeti okur, sayfayı üretir. Sonuç yalnızca bu ziyaretçinin oturumunda durur."""
-    text, title = chat_parser.read_upload(name, raw)
-    messages, events = chat_parser.parse(text)
-    st.session_state.page = dashboard.render(stats.enrich(messages), title, events)
+    try:
+        text, title = chat_parser.read_upload(name, raw)
+        messages, events = chat_parser.parse(text)
+        st.session_state.page = dashboard.render(stats.enrich(messages), title, events)
+    finally:
+        stats.forget_words()
 
 
 def start_over():

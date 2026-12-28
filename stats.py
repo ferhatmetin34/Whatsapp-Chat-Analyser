@@ -176,6 +176,12 @@ def enrich(df):
     return df
 
 
+def forget_words():
+    """Kelime önbellekleri bütün ziyaretçilerde ortaktır; bir sohbetin kelimeleri bellekte kalmasın diye boşaltılır."""
+    for cached in (topics_of, swear_of, is_laugh):
+        cached.cache_clear()
+
+
 def years(df):
     return sorted(df.date.dt.year.unique().tolist(), reverse=True)
 
@@ -320,6 +326,66 @@ def reply_seconds(df):
     replies = pd.DataFrame({"user": df.user[is_reply], "s": gap[is_reply].dt.total_seconds()})
     grouped = replies.groupby("user").s
     return grouped.mean()[grouped.size() >= 10]
+
+
+def random_laughs(df):
+    """Klavyeye rastgele basılan gülmeler: ({kişi: (en sık yazımı, adet)}, {harf: 0-1 arası sıklık})."""
+    signatures, letters = {}, Counter()
+    for user, group in df[df.random].groupby("user"):
+        words = Counter(w for ws in group.laugh_words for w in ws if not SYLLABLE_LAUGH.match(w))
+        signatures[user] = words.most_common(1)[0]
+        for word, count in words.items():
+            for letter in word:
+                letters[letter] += count
+    top = max(letters.values(), default=1)
+    return signatures, {letter: round(count / top, 2) for letter, count in letters.items() if count / top >= .05}
+
+
+PAIR_WINDOW = pd.Timedelta(minutes=10)
+
+
+def pairs(df, users):
+    """Art arda yazan ikililer: [(kişi, kişi, adet)], çoktan aza.
+
+    Dışa aktarma hangi mesaja cevap verildiğini yazmaz; 10 dakika içinde peş peşe yazmak buna en yakın ölçüdür.
+    """
+    before = df.user.shift()
+    close = (df.user != before) & (df.date.diff() <= PAIR_WINDOW) & df.user.isin(users) & before.isin(users)
+    counts = Counter(tuple(sorted(pair)) for pair in zip(before[close], df.user[close]))
+    return sorted(((a, b, n) for (a, b), n in counts.items()), key=lambda r: (-r[2], r[0], r[1]))
+
+
+UNANSWERED_GAP = pd.Timedelta(hours=12)
+
+
+def unanswered(df):
+    """Ardından 12 saat kimsenin yazmadığı mesajlar: (kişi başına adet, en uzunu (süre, kişi, tarih)).
+
+    Son mesajın cevabı dosyadan sonra gelmiş olabilir, o yüzden sayılmaz.
+    """
+    wait = df.date.shift(-1) - df.date
+    left = df[wait >= UNANSWERED_GAP]
+    if left.empty:
+        return left.user.value_counts(), None
+    longest = wait[left.index].idxmax()
+    return left.user.value_counts(), (wait[longest], df.user[longest], df.date[longest])
+
+
+def quiz_messages(df, users, n=15, seed=0):
+    """"Bunu kim yazdı?" için kişilere eşit dağıtılmış mesajlar: [(mesaj, yazan)].
+
+    Tek satırlık, bir kez yazılmış mesajlar seçilir; link, e-posta, etiket ve uzun numara içerenler alınmaz.
+    """
+    text = df.text.str.strip()
+    good = ((df.kind == "text") & df.n_words.between(4, 16) & (df.words.str.len() >= 2) & (text.str.len() <= 110)
+            & (df.links == 0) & ~text.str.contains(r"@|\n|\d{4}|(?:\d[ -]?){7}", regex=True)
+            & ~text.str.lower().duplicated(keep=False) & df.user.isin(users))
+    picks = {user: group.sample(min(n, len(group)), random_state=seed).tolist()
+             for user, group in text[good].groupby(df.user[good])}
+    if len(picks) < 2:
+        return []
+    rounds = [[(messages[i], user) for user, messages in picks.items() if i < len(messages)] for i in range(n)]
+    return [pick for turn in rounds for pick in turn][:n]
 
 
 def chat_starts(df):
