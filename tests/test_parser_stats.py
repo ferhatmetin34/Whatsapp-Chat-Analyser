@@ -138,8 +138,9 @@ def test_swears_and_innocent_lookalikes():
                "01.01.2026 10:02 - Can: cok sikildim, film sikiciydi, bunu götür, pic attım, sıkıntı yok"])
     assert stats.top_swears(df)[0] == ("amk", 3, "Ada", 2)
     assert stats.overview(df)["swears"] == 4
-    data = wrapped.build(df, 2026)
-    assert data["swears"][0] == ["amk", 3, "Ada", 2] and data["swearer"] == {"user": "Ada", "n": 3}
+    assert wrapped.build(df, 2026)["swear"] is None  # kart en az 5 küfürde çıkar
+    card = wrapped.build(pd.concat([df, df]), 2026)["swear"]
+    assert card["n"] == 8 and card["people"] == [["Ada", 6], ["Can", 2]] and card["words"][0] == ["amk", 6]
 
 
 def test_photo_and_video_counts():
@@ -231,3 +232,40 @@ def test_page_embeds_data_safely():
     page = dashboard.render(df, evil)
     assert evil not in page and "/*DATA*/null" in page and "/*STORY*/" not in page
     assert page.count("<script") == page.count("</script")
+
+
+def test_pairs_count_only_close_turns():
+    df = chat(["01.01.2026 10:00 - Ada: a", "01.01.2026 10:05 - Can: b", "01.01.2026 10:06 - Can: c",
+               "01.01.2026 10:07 - Ada: d", "01.01.2026 10:30 - Ece: e", "01.01.2026 10:31 - Ada: f"])
+    assert stats.pairs(df, ["Ada", "Can", "Ece"]) == [("Ada", "Can", 2), ("Ada", "Ece", 1)]
+    assert stats.pairs(df, ["Ada", "Can"]) == [("Ada", "Can", 2)]
+
+
+def test_unanswered_ignores_last_message():
+    counts, longest = stats.unanswered(chat(["01.01.2026 10:00 - Ada: a", "01.01.2026 21:00 - Can: b",
+                                             "02.01.2026 10:00 - Ada: c", "04.01.2026 10:00 - Can: d"]))
+    assert counts.to_dict() == {"Can": 1, "Ada": 1}
+    assert longest == (pd.Timedelta(days=2), "Ada", ts(2026, 1, 2, 10))
+    assert stats.unanswered(chat(["01.01.2026 10:00 - Ada: a"]))[1] is None
+
+
+def test_random_laugh_signature_and_letters():
+    signatures, letters = stats.random_laughs(chat(["01.01.2026 10:00 - Ada: sjdkfjs", "01.01.2026 10:01 - Ada: hahaha",
+                                                    "01.01.2026 10:02 - Can: 😂"]))
+    assert signatures == {"Ada": ("sjdkfjs", 1)}
+    assert letters["s"] == letters["j"] == 1 and "h" not in letters and "a" not in letters
+
+
+def test_quiz_skips_private_repeated_and_short_messages():
+    rows = [f"01.01.2026 10:{i:02} - {'Ada' if i % 2 else 'Can'}: {w} kahve içmeye gidelim mi"
+            for i, w in enumerate("yarın akşam sabah hemen birazdan cumartesi".split())]
+    rows += ["01.01.2026 11:00 - Ada: numaram 0532 111 22 33 bunu yaz", "01.01.2026 11:01 - Ada: adresim ada@ornek.com oraya yolla",
+             "01.01.2026 11:02 - Can: şuna bak https://ornek.com çok güzelmiş", "01.01.2026 11:03 - Can: tamam",
+             "01.01.2026 11:04 - Ada: bugün hava çok güzel", "01.01.2026 11:05 - Can: bugün hava çok güzel"]
+    df = chat(rows)
+    quiz = stats.quiz_messages(df, ["Ada", "Can"])
+    assert len(quiz) == 6 and all(text.endswith("kahve içmeye gidelim mi") for text, _ in quiz)
+    assert [user for _, user in quiz].count("Ada") == 3 and stats.quiz_messages(df, ["Ada"]) == []
+    data = wrapped.build(df, 2026)
+    assert len(data["quiz"]) == 6
+    assert all(data[k] is None for k in ("swear", "photo", "random", "pairs", "left"))

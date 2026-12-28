@@ -72,8 +72,36 @@ def _top(people, column, minimum=1):
     return {"user": user, "n": int(people[column][user])}
 
 
+def _ranked(people, column):
+    return [[u, int(n)] for u, n in people[column].sort_values(ascending=False, kind="stable").items() if n][:4]
+
+
+def _extra_cards(df, people):
+    """Yalnızca yeterince verisi olan kartlar; diğerleri None kalır ve gösterilmez."""
+    active = people.index[people.messages >= 5][:6].tolist()
+    swears, photos, randoms = (int(people[c].sum()) for c in ("swears", "photos", "randoms"))
+    signatures, letters = stats.random_laughs(df)
+    pairs = stats.pairs(df, active) if len(active) > 2 else []
+    left, longest = stats.unanswered(df)
+    quiz = stats.quiz_messages(df, active, seed=int(df.date.iloc[0].year))
+    return {
+        "swear": {"n": swears, "people": _ranked(people, "swears"),
+                  "words": [[w, n] for w, n, *_ in stats.top_swears(df, 5)]} if swears >= 5 else None,
+        "photo": {"n": photos, "videos": int(people.videos.sum()),
+                  "people": _ranked(people, "photos")} if photos >= 5 else None,
+        "random": {"n": randoms, "letters": letters,
+                   "people": [[u, n, signatures[u][0]] for u, n in _ranked(people, "randoms")]} if randoms >= 10 else None,
+        "pairs": {"names": active, "links": [[active.index(a), active.index(b), n] for a, b, n in pairs]}
+        if pairs and pairs[0][2] >= 10 else None,
+        "left": {"n": int(left.sum()), "people": [[u, int(n)] for u, n in left.head(4).items()],
+                 "hours": int(longest[0].total_seconds() // 3600), "user": longest[1],
+                 "date": stats.fmt_date(longest[2])} if left.sum() >= 10 else None,
+        "quiz": [list(q) for q in quiz] if len(quiz) >= 5 else None,
+    }
+
+
 def build(df, year, title=""):
-    """Şablonun beklediği sözlük. Mesaj metni içermez, yalnızca sayılar ve sık kelimeler."""
+    """Şablonun beklediği sözlük: sayılar, sık kelimeler ve "Bunu kim yazdı?" oyunu için en çok 15 mesaj."""
     current = df[df.date.dt.year == year].reset_index(drop=True)
     if current.empty:
         raise ValueError(f"{year} yılında mesaj yok")
@@ -121,7 +149,7 @@ def build(df, year, title=""):
         "fastest": {"user": replies.index[0], "t": stats.fmt_duration(replies.iloc[0])} if len(replies) > 1 and replies.iloc[0] < replies.iloc[1] else None,
         "starter": _top(people, "starts", 3) if len(people) > 1 else None,
         "asker": _top(people, "questions", 5) if len(people) > 1 else None,
-        "swears": [list(r) for r in stats.top_swears(current, 5)], "swearer": _top(people, "swears"),
+        **_extra_cards(current, people),
         "streak": span(streak), "silence": span(silence),
         "days": [int(counts.get(d, 0)) if df.day.min() <= d <= df.day.max() else None
                  for d in pd.date_range(jan1, pd.Timestamp(year, 12, 31))],

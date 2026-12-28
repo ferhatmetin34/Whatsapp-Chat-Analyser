@@ -9,7 +9,7 @@ pip install -r requirements.txt
 streamlit run app.py
 ```
 
-iPhone ve Android dışa aktarmaları (`.txt` veya `.zip`), Türkçe ve İngilizce okunur. Dosyalar diske kaydedilmez.
+iPhone ve Android dışa aktarmaları (`.txt` veya `.zip`), Türkçe ve İngilizce okunur. Dosyalar diske kaydedilmez, sonuç yalnızca yükleyen kişinin oturumunda durur.
 
 ## Dosyalar
 
