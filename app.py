@@ -62,9 +62,7 @@ def show_start():
         "**Android:** Sohbeti aç, üç nokta, **Diğer**, **Sohbeti dışa aktar**.\n\n"
         "Sorduğunda medyasız olanı seç. Dosya küçük olur, analiz için fotoğrafların kendisi gerekmez.")
     st.caption("Dosyan diske kaydedilmez. Sayfayı kapattığında oturumunla birlikte silinir.")
-    st.caption("Ferhat Metin · [LinkedIn](https://linkedin.com/in/ferhat-metin) · "
-               "[Kaggle](https://kaggle.com/ferhatmetin34) · [GitHub](https://github.com/ferhatmetin34) · "
-               "ferhatmetin34@gmail.com")
+    st.caption("Ferhat Metin · [LinkedIn](https://linkedin.com/in/ferhat-metin)")
 
 
 if "page" in st.session_state:
