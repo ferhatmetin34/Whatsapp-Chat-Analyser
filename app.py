@@ -1,3 +1,5 @@
+import base64
+import re
 from pathlib import Path
 
 import streamlit as st
@@ -7,8 +9,11 @@ import dashboard
 import stats
 
 SAMPLE = Path(__file__).parent / "samples" / "WhatsApp Chat with Hafta Sonu Ekibi.txt"
+TEMPLATES = Path(__file__).parent / "templates"
+SAMPLE_CARDS = [("A-10", "En çok fotoğraf atan"), ("B-6", "Yılın emojisi"), ("C-17", "Kişi kartı"),
+                ("B-4", "En yoğun gün"), ("A-15", "En uzun seri"), ("C-8", "Kahkaha sayısı")]
 
-st.set_page_config(page_title="Whatsapp Chat Analyser", page_icon="💬", layout="centered")
+st.set_page_config(page_title="Analyse Your Chat", page_icon="💬", layout="centered")
 
 
 def analyse(name, raw):
@@ -42,27 +47,36 @@ def show_result():
     st.iframe(st.session_state.page, height=800)
 
 
+@st.cache_data
+def start_parts():
+    """Giriş ekranının parçaları. Örnek kartlar uydurma sohbetten çizildi, sayfaya gömülür."""
+    def embed(match):
+        return "data:image/webp;base64," + base64.b64encode((TEMPLATES / "giris" / match[0]).read_bytes()).decode()
+
+    html = (TEMPLATES / "giris.html").read_text(encoding="utf-8")
+    html = html.replace("@RAY@", "".join(f'<img src="{name}.webp" alt="{alt}">' for name, alt in SAMPLE_CARDS))
+    return re.sub(r"[ABC]-\d+\.webp", embed, html).split("<!--bolum-->")
+
+
 def show_start():
-    st.title("Sohbetin neler anlatıyor?")
-    st.write("WhatsApp sohbetini yükle, bütün istatistiklerini ve yılın Wrapped’ını gör.")
-    upload = st.file_uploader("Sohbet dosyası (.txt veya .zip)", type=["txt", "zip"])
-    sample = st.button("Önce örnek sohbetle dene")
-    if upload or sample:
-        name, raw = (upload.name, upload.getvalue()) if upload else (SAMPLE.name, SAMPLE.read_bytes())
-        try:
-            with st.spinner("Mesajlar okunuyor. Uzun sohbetlerde yarım dakikayı bulabilir."):
-                analyse(name, raw)
-        except chat_parser.ChatParseError as error:
-            st.error(f"{error} WhatsApp’tan medyasız olarak dışa aktardığın dosyayı yükle.")
-        else:
-            st.rerun()
-    st.subheader("Dosyayı nasıl alırım?")
-    st.markdown(
-        "**iPhone:** Sohbeti aç, üstteki ada dokun, en altta **Sohbeti dışa aktar**.\n\n"
-        "**Android:** Sohbeti aç, üç nokta, **Diğer**, **Sohbeti dışa aktar**.\n\n"
-        "Sorduğunda medyasız olanı seç. Dosya küçük olur, analiz için fotoğrafların kendisi gerekmez.")
-    st.caption("Dosyan diske kaydedilmez. Sayfayı kapattığında oturumunla birlikte silinir.")
-    st.caption("Ferhat Metin · [LinkedIn](https://linkedin.com/in/ferhat-metin)")
+    style, heading, cards, privacy, rest = start_parts()
+    st.html(style)
+    with st.container(key="giris"):
+        st.html(heading)
+        st.html(cards)
+        upload = st.file_uploader("Sohbet dosyası (.txt veya .zip)", type=["txt", "zip"], label_visibility="collapsed")
+        sample = st.button("Önce örnek sohbetle dene", width="stretch")
+        if upload or sample:
+            name, raw = (upload.name, upload.getvalue()) if upload else (SAMPLE.name, SAMPLE.read_bytes())
+            try:
+                with st.spinner("Mesajlar okunuyor. Uzun sohbetlerde yarım dakikayı bulabilir."):
+                    analyse(name, raw)
+            except chat_parser.ChatParseError as error:
+                st.error(f"{error} WhatsApp’tan medyasız olarak dışa aktardığın dosyayı yükle.")
+            else:
+                st.rerun()
+        st.html(privacy)
+    st.html(rest)
 
 
 if "page" in st.session_state:
