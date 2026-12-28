@@ -2,6 +2,8 @@
 
 Upload a WhatsApp chat export and see what your year of talking looks like: a full statistics dashboard and a swipeable, year-end Wrapped you can share.
 
+**[Open the app: analyseyourchat.streamlit.app](https://analyseyourchat.streamlit.app)**
+
 ![Three Wrapped cards from a made-up chat, one per style](docs/cards.jpg)
 
 The app is in Turkish. It reads exports from iPhone and Android, in Turkish or English. Every name and number in these screenshots is made up.
