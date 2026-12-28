@@ -10,6 +10,7 @@ baseRadius = "full"
 
 [client]
 toolbarMode = "viewer"
+showErrorDetails = "none"
 
 [browser]
 gatherUsageStats = false
