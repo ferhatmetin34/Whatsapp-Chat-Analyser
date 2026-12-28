@@ -161,8 +161,49 @@ def _resolve_dates(rows):
     return min(options, key=lambda o: o[:2])[2]
 
 
+_WHO = r"(?P<who>.{1,80}?)"
+_WHOM = r"(?P<whom>.{1,200}?)"
+_NAME = r"[“\"'‘](?P<name>.{1,100}?)[”\"'’]"
+EVENTS = [(kind, re.compile(rf"^(?:{pattern})\.?$", re.I)) for kind, pattern in [
+    ("created", rf"{_WHO} created (?:the |this )?group(?: {_NAME})?"),
+    ("created", rf"{_WHO},? {_NAME} grubunu oluşturdu|(?P<who2>.{{1,80}}?),? (?:bu )?grubu oluşturdu"),
+    ("joined", rf"{_WHO} joined (?:using|from|via) .*|(?P<who2>.{{1,80}}?),? .*bağlantı.* katıldı|(?P<who3>.{{1,80}}?) (?:gruba )?katıldı"),
+    ("added", rf"{_WHO} added {_WHOM}"),
+    ("added", rf"{_WHO}, {_WHOM} (?:kişisini |adlı kişiyi )?(?:gruba )?ekledi|(?P<whom2>.{{1,200}}?) (?:gruba )?eklendi"),
+    ("removed", rf"{_WHO} removed {_WHOM}"),
+    ("removed", rf"{_WHO}, {_WHOM} (?:kişisini |adlı kişiyi )?(?:gruptan )?çıkardı"),
+    ("left", rf"{_WHO} left(?: the group)?|(?P<who2>.{{1,80}}?) (?:gruptan )?ayrıldı"),
+    ("renamed", rf"{_WHO} changed the (?:subject|group name)(?: from .*?)? to {_NAME}"),
+    ("renamed", rf"{_WHO},? grup(?:un)? (?:adını|konusunu) .*{_NAME} olarak değiştirdi"),
+    ("photo", rf"{_WHO} changed this group's icon|(?P<who2>.{{1,80}}?),? (?:bu )?grubun simgesini değiştirdi"),
+]]
+NOT_PEOPLE = re.compile(r"\b(?:poll|option|message|anket|seçenek|mesaj|admin|yönetici)", re.I)
+
+
+def _event(text):
+    """WhatsApp bildirimi grup geçmişiyse (tür, yapan, kişiler, grup adı) döndürür."""
+    text = text.strip().replace("’s icon", "'s icon")
+    for kind, pattern in EVENTS:
+        match = pattern.match(text)
+        if not match:
+            continue
+        g = match.groupdict()
+        who = next((g[k] for k in ("who", "who2", "who3") if g.get(k)), "")
+        whom = g.get("whom") or g.get("whom2") or ""
+        if NOT_PEOPLE.search(whom):
+            return None
+        people = [p.strip() for p in re.split(r",| and | ve ", whom) if p.strip()]
+        return kind, who.strip().lstrip("~").strip(), people, g.get("name") or ""
+    return None
+
+
 def parse_chat(text):
     """Metni date, user, text, kind, media sütunlu tabloya çevirir."""
+    return parse(text)[0]
+
+
+def parse(text):
+    """(mesaj tablosu, grup geçmişi). Geçmiş: [{date, kind, who, people, name}], eskiden yeniye."""
     stamps, bodies, raws = [], [], []
     for line in text.replace("\r\n", "\n").replace("\r", "\n").split("\n"):
         raw_line = line.replace("\u202f", " ").replace("\xa0", " ")
@@ -181,13 +222,22 @@ def parse_chat(text):
     if not bodies:
         raise ChatParseError("Bu dosyada WhatsApp mesajı bulunamadı.")
 
-    records = []
+    records, events = [], []
+
+    def note(date, body):
+        event = _event(body)
+        if event:
+            events.append(dict(zip(("date", "kind", "who", "people", "name"), (date, *event))))
+
     for date, lines, raw in zip(_resolve_dates(stamps), bodies, raws):
         match = SENDER.match("\n".join(lines).rstrip())
         if not match:
+            note(date, "\n".join(lines).rstrip())
             continue
         body = EDITED.sub("", match["text"] or "").strip()
         if SYSTEM.search(match["user"]) or (len(body) < 400 and SYSTEM.search(body)):
+            if MARK in raw[0]:
+                note(date, body)
             continue
         # Altına yazı eklenmiş fotoğraf: türü medya, yazısı kelimelere sayılır.
         caption = CAPTIONED.search("\n".join(raw))
@@ -201,6 +251,7 @@ def parse_chat(text):
         notice = len(lines) == 1 and re.search(r":\s" + MARK, raw[0])
         if (notice and not media and not DELETED.match(body) and not CALL.match(body)
                 and not KEPT_NOTICE.search(body)):
+            note(date, body)
             continue
         kind = ("media" if media else "deleted" if DELETED.match(body)
                 else "call" if CALL.match(body) else "text")
@@ -209,4 +260,4 @@ def parse_chat(text):
         raise ChatParseError("Dosyada kişilerin yazdığı bir mesaj bulunamadı.")
     df = pd.DataFrame(records, columns=["date", "user", "text", "kind", "media"])
     df["date"] = pd.to_datetime(df["date"])
-    return df.sort_values("date", kind="stable").reset_index(drop=True)
+    return df.sort_values("date", kind="stable").reset_index(drop=True), events

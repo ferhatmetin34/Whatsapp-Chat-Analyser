@@ -21,11 +21,18 @@ LONG = ["bence hafta sonu erkenden yola çıkalım, önce kahvaltı yaparız son
         "dün izlediğim film gerçekten çok etkileyiciydi, özellikle müzikler ve son sahne aklımdan çıkmıyor"]
 LAUGH = ["hahahaha", "sjdkfksjdk", "ahahah yok artık", "skdjskdj öldüm", "😂😂"]
 EMOJI = ["🔥", "😍", "🎉", "☕", "🏕️", "❤️", "😂", "👏"]
+MEDIA = {  # kişi: fotoğraf, video, sticker, ses ağırlıkları
+    "Deniz": (5, 1, 3, 2), "Ekin": (3, 1, 7, 1), "Mavi": (4, 3, 2, 3), "Toprak": (9, 3, 1, 0)}
+OMITTED = ["image omitted", "video omitted", "sticker omitted", "audio omitted"]
+MORNING = {"Deniz": .22, "Ekin": .1, "Mavi": .05, "Toprak": .45}
+CALLS = ["canım", "abi", "kanka", "hocam", "kuzum"]
+SWEAR = {"Deniz": .012, "Ekin": .02, "Mavi": .006, "Toprak": .003}
+ILL = ["amk otobüsü yine kaçtı", "bok gibi hava var", "siktir maçı kaybettik", "amk bu trafik ne", "boktan bir gündü"]
 BUSY = [1.1, 1.3, .9, .8, 1, 1.2, 1.5, .25, .8, 1, 1.1, 1.5]
 
 
 def line(when, who, text):
-    return f"{when.day:02}.{when.month:02}.{when.year} {when:%H:%M} - {who}: {text}"
+    return f"[{when.day:02}.{when.month:02}.{when.year} {when:%H:%M:%S}] {who}: {text}"
 
 
 def main():
@@ -50,21 +57,36 @@ def main():
                 elif x < ask + laugh:
                     text = R.choice(LAUGH)
                 elif x < ask + laugh + media:
-                    text = "<Medya dahil edilmedi>"
+                    text = "\u200e" + R.choices(OMITTED, MEDIA[who])[0]
                 elif R.random() < long:
                     text = R.choice(LONG)
-                if R.random() < icon and "<" not in text:
+                if R.random() < icon and "omitted" not in text:
                     text += " " + R.choices(EMOJI, range(8, 0, -1))[0]
                 if R.random() < .008:
                     text = "https://example.com/kamp-rotasi"
+                if "omitted" not in text:
+                    if R.random() < .05:
+                        text = f"{R.choice([n for n in names if n != who])} {text}"
+                    elif R.random() < .06:
+                        text = f"{R.choices(CALLS, [5, 3, 6, 2, 1])[0]} {text}"
+                    if R.random() < SWEAR[who]:
+                        text = R.choice(ILL)
                 rows.append((when, who, text))
                 if R.random() < night / 8:
                     late = day + timedelta(days=1, hours=R.randrange(0, 3), minutes=R.randrange(60))
                     rows.append((late, who, R.choice(SHORT)))
-                when += timedelta(minutes=R.choice([0, 0, 1, 1, 2, 3, 8]))
+                when += timedelta(minutes=R.choice([0, 0, 1, 1, 2, 3, 8]), seconds=R.randrange(5, 55))
+            for who, chance in MORNING.items():
+                if R.random() < chance:
+                    rows.append((day + timedelta(hours=7, minutes=R.randrange(150)), who, "günaydın"))
         day += timedelta(days=1)
     rows.sort(key=lambda r: r[0])
-    head = "01.01.2025 00:01 - Mesajlar ve aramalar uçtan uca şifrelidir."
+    head = "[01.01.2025 00:01:00] Hafta Sonu Ekibi: \u200eMesajlar ve aramalar uçtan uca şifrelidir."
+    notices = [("01.01.2025 00:01:00", "Deniz", "Deniz created the group “Kahve Molası”"),
+               ("01.01.2025 00:02:00", "Deniz", "Deniz added Ekin and Mavi."),
+               ("01.01.2025 00:05:00", "Ekin", "Ekin changed the group name to “Hafta Sonu Ekibi”"),
+               ("01.01.2025 00:06:00", "Deniz", "Deniz added Toprak.")]
+    head = "\n".join([head] + [f"[{t}] {u}: \u200e{x}" for t, u, x in notices])
     target = Path(__file__).with_name("WhatsApp Chat with Hafta Sonu Ekibi.txt")
     target.write_text("\n".join([head] + [line(*r) for r in rows]) + "\n", encoding="utf-8")
 

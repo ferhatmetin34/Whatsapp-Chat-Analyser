@@ -1,4 +1,5 @@
 import io
+import json
 import zipfile
 
 import pandas as pd
@@ -6,6 +7,7 @@ import pytest
 
 import chat_parser as cp
 import stats
+import dashboard
 import wrapped
 
 
@@ -146,3 +148,70 @@ def test_photo_and_video_counts():
     people = stats.people_table(df)
     assert people.photos["Ada"] == 2 and people.videos["Can"] == 1
     assert (stats.overview(df)["photos"], stats.overview(df)["videos"]) == (2, 1)
+
+
+def test_mornings_closers_mentions_and_laughs():
+    df = chat(["01.01.2026 08:00 - Ada: günaydın canım", "01.01.2026 08:01 - Can Demir: Gunaydin Ada'ya selam",
+               "01.01.2026 22:00 - Ada: hahaha hahaha kedi uyudu", "02.01.2026 01:00 - Can Demir: iyi geceler",
+               "02.01.2026 09:00 - Ada: canım nerede"])
+    people = stats.people_table(df)
+    assert people.mornings.to_dict() == {"Ada": 1, "Can Demir": 1} and people.morning_first["Ada"] == 1
+    assert people.closes.to_dict() == {"Ada": 1, "Can Demir": 1}
+    assert people.mentioned.to_dict() == {"Ada": 1, "Can Demir": 0}
+    assert stats.signature_laughs(df) == {"Ada": ("hahaha", 2)}
+    assert stats.top_by_user(df, "pets")[0] == ("canım", 2, "Ada", 2)
+    assert {t[0] for t in stats.top_by_user(df, "topics")} == {"Hayvanlar", "Uyku"}
+
+
+def test_busiest_minutes():
+    df = chat(["01.01.2026 10:00 - Ada: bir", "01.01.2026 12:00 - Ada: iki", "01.01.2026 12:14 - Can: selam",
+               "01.01.2026 12:15 - Can: olmaz"])
+    start, total, minutes = stats.busiest_minutes(df)
+    assert (start.hour, total, minutes[0], minutes[14]) == (12, 2, 1, 1)
+
+
+def test_dashboard_periods():
+    df = chat(["30.12.2025 10:00 - Ada: selam kedi", "02.01.2026 10:00 - Can: hahaha", "02.01.2026 10:01 - Ada: amk"])
+    data = dashboard.build(df, "Deneme")
+    assert [p["label"] for p in data["periods"]] == ["Tümü", "2026", "2025"]
+    everything, this_year, _ = data["periods"]
+    assert everything["totals"]["messages"] == 3 and this_year["totals"]["swears"] == 1
+    assert sum(map(sum, everything["heat"])) == sum(n for _, n in everything["months"]) == sum(everything["days"]["n"]) == 3
+    json.dumps(data)
+
+
+def test_group_history():
+    df, events = cp.parse("\n".join([
+        "[01.01.2026 10:00:00] Ada: \u200eAda created the group “Kamp”",
+        "[01.01.2026 10:01:00] Ada: \u200eAda added Can and Ece.",
+        "[01.01.2026 10:02:00] Can: \u200eCan added an option to the poll",
+        "[02.01.2026 10:00:00] Mert: selam", "[02.01.2026 10:01:00] Ada: Can left",
+        "[03.01.2026 10:00:00] Can: \u200eCan left."]))
+    assert [(e["kind"], e["people"]) for e in events] == [("created", []), ("added", ["Can", "Ece"]), ("left", [])]
+    assert events[0]["name"] == "Kamp" and len(df) == 2
+    assert [(r["kind"], r["who"]) for r in stats.group_history(df, events)][2] == ("first", "Mert")
+    _, android = cp.parse("01.01.2026 10:00 - Ada added Can\n01.01.2026 10:01 - Can gruptan ayrıldı\n01.01.2026 10:02 - Ada: selam")
+    assert [e["kind"] for e in android] == ["added", "left"]
+
+
+def test_random_laughs_are_separate():
+    df = chat(["01.01.2026 10:00 - Ada: sjdkfjs", "01.01.2026 10:01 - Ada: hahaha", "01.01.2026 10:02 - Can: 😂"])
+    people = stats.people_table(df)
+    assert people.randoms.to_dict() == {"Ada": 1, "Can": 0} and people.laughs.to_dict() == {"Ada": 2, "Can": 1}
+
+
+def test_repeated_words_and_sentences_with_and_without_fillers():
+    df = chat(["01.01.2026 10:00 - Ada: ama kahve içelim ve bir film", "01.01.2026 10:01 - Can: Kahve içelim film!",
+               "01.01.2026 10:02 - Ada: tamam ama", "01.01.2026 10:03 - Ada: Tamam ama."])
+    assert stats.top_sentences(df) == [("kahve içelim film", 2)]
+    assert stats.top_sentences(df, fillers=True) == [("tamam ama", 2)]
+    assert dict(stats.top_words(df, fillers=True))["ama"] == 3 and "ama" not in dict(stats.top_words(df))
+    assert stats.fmt_duration(108, fine=True) == "1 dk 48 sn" and stats.fmt_duration(108) == "2 dk"
+
+
+def test_reply_ranges_keep_long_waits():
+    df = chat(["01.01.2026 10:00 - Ada: selam", "01.01.2026 10:03 - Can: selam", "01.01.2026 10:30 - Ada: nasılsın",
+               "03.01.2026 12:30 - Can: iyiyim", "03.01.2026 12:31 - Can: sen"])
+    ranges = stats.reply_ranges(df)
+    assert ranges["Can"]["counts"] == [1, 0, 0, 0, 1] and ranges["Ada"]["counts"] == [0, 1, 0, 0, 0]
+    assert stats.fmt_duration(ranges["Can"]["longest"]) == "2 gün 2 sa"
