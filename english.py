@@ -318,6 +318,8 @@ APP = {
     "Sohbet dosyası (.txt veya .zip)": "Chat file (.txt or .zip)",
     "Mesajlar okunuyor. Uzun sohbetlerde yarım dakikayı bulabilir.": "Reading the messages. Long chats can take half a minute.",
     "WhatsApp’tan medyasız olarak dışa aktardığın dosyayı yükle.": "Upload the file you exported from WhatsApp without media.",
+    "Bu sohbeti hazırlarken bir sorun çıktı. Sayfayı yenileyip yeniden dene.":
+        "Something went wrong while preparing this chat. Refresh the page and try again.",
     "En çok fotoğraf atan": "Most photos", "Yılın emojisi": "Emoji of the year", "Kişi kartı": "Person card",
     "En yoğun gün": "Busiest day", "En uzun seri": "Longest streak", "Kahkaha sayısı": "Number of laughs",
 }
