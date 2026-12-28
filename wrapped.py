@@ -98,7 +98,7 @@ def build(df, year, title=""):
         optional = sorted(optional, key=lambda x: -x[1])[:3]
         facts += [(label, stats.fmt_int(n)) for label, n in optional if n]
         if pd.notna(row.reply_s):
-            facts.append(("ortanca cevap", stats.fmt_duration(row.reply_s)))
+            facts.append(("ortalama cevap", stats.fmt_duration(row.reply_s)))
         return {"user": user, "key": titles[user][0], "title": titles[user][1], "why": titles[user][2],
                 "facts": facts, "emoji": row.top_emoji}
 

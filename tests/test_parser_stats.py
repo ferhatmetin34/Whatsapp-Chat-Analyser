@@ -209,9 +209,8 @@ def test_repeated_words_and_sentences_with_and_without_fillers():
     assert stats.fmt_duration(108, fine=True) == "1 dk 48 sn" and stats.fmt_duration(108) == "2 dk"
 
 
-def test_reply_ranges_keep_long_waits():
-    df = chat(["01.01.2026 10:00 - Ada: selam", "01.01.2026 10:03 - Can: selam", "01.01.2026 10:30 - Ada: nasılsın",
-               "03.01.2026 12:30 - Can: iyiyim", "03.01.2026 12:31 - Can: sen"])
-    ranges = stats.reply_ranges(df)
-    assert ranges["Can"]["counts"] == [1, 0, 0, 0, 1] and ranges["Ada"]["counts"] == [0, 1, 0, 0, 0]
-    assert stats.fmt_duration(ranges["Can"]["longest"]) == "2 gün 2 sa"
+def test_reply_time_is_average_without_long_gaps():
+    rows = [f"01.01.2026 10:{m:02} - {'Can' if m % 2 else 'Ada'}: selam" for m in range(40)]
+    rows += ["02.01.2026 12:00 - Ada: selam", "02.01.2026 12:21 - Can: selam"]
+    seconds = stats.reply_seconds(chat(rows))
+    assert seconds["Ada"] == 60 and round(seconds["Can"]) == round((20 * 60 + 21 * 60) / 21)

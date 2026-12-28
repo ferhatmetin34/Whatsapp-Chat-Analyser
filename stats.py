@@ -310,35 +310,16 @@ def longest_silence(df):
 
 
 def reply_seconds(df):
-    """Kişi başına ortanca cevap süresi; yeni sohbet açan mesajlar cevap sayılmaz."""
+    """Kişi başına ortalama cevap süresi.
+
+    Cevap, başka birinin mesajından hemen sonra gelen ilk mesajdır. 6 saatten uzun aralar (gece gibi)
+    yeni sohbet sayılır; hesaba girerlerse birkaç uzun ara ortalamayı ve sıralamayı bozar.
+    """
     gap = df.date.diff()
     is_reply = (df.user != df.user.shift()) & gap.notna() & (gap < NEW_CHAT_GAP)
     replies = pd.DataFrame({"user": df.user[is_reply], "s": gap[is_reply].dt.total_seconds()})
     grouped = replies.groupby("user").s
-    return grouped.median()[grouped.size() >= 10]
-
-
-REPLY_RANGES = [("5 dk içinde", 300), ("1 saat içinde", 3600), ("1 gün içinde", 86400),
-                ("1–2 gün sonra", 172800), ("2 günden geç", float("inf"))]
-
-
-def reply_ranges(df):
-    """Kişi başına cevapların süre aralıklarına dağılımı ve en uzun bekletme.
-
-    Cevap: başka birinin mesajından hemen sonra gelen ilk mesaj. Grupta kime yazıldığı bilinmediği
-    için de aynı kural geçerlidir. Ortancadan farklı olarak uzun aralar da sayılır.
-    """
-    gap = df.date.diff()
-    replies = pd.DataFrame({"user": df.user, "date": df.date, "s": gap.dt.total_seconds()})[
-        (df.user != df.user.shift()) & gap.notna()]
-    out = {}
-    for user, group in replies.groupby("user"):
-        edges = [-1] + [limit for _, limit in REPLY_RANGES]
-        counts = pd.cut(group.s, edges, labels=False).value_counts()
-        longest = group.loc[group.s.idxmax()]
-        out[user] = {"counts": [int(counts.get(i, 0)) for i in range(len(REPLY_RANGES))],
-                     "longest": float(longest.s), "date": longest.date}
-    return out
+    return grouped.mean()[grouped.size() >= 10]
 
 
 def chat_starts(df):

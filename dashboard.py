@@ -30,7 +30,6 @@ def _period(df, label, first, last):
     heat = pd.crosstab(df.weekday, df.hour).reindex(index=range(7), columns=range(24), fill_value=0)
     laughs = stats.signature_laughs(df)
     replies = people.reply_s.dropna()
-    waits = stats.reply_ranges(df)
     shown = people.index[:MAX_PEOPLE]
 
     def span(run):
@@ -51,9 +50,6 @@ def _period(df, label, first, last):
         "people": [{"user": u, "share": round(people.share[u] * 100),
                     "reply": stats.fmt_duration(people.reply_s[u], fine=True) if u in replies else None,
                     "replySeconds": float(people.reply_s[u]) if u in replies else None,
-                    "waits": waits[u]["counts"] if u in waits else None,
-                    "longest": [stats.fmt_duration(waits[u]["longest"]), stats.fmt_date(waits[u]["date"], True)]
-                    if u in waits else None,
                     "wpm": round(float(people.words_per_message[u]), 1), "days": int(people.active_days[u]),
                     "laugh": list(laughs[u]) if u in laughs else None,
                     **{k: int(people[k][u]) for k in MEASURES}, **_user_part(df[df.user == u])} for u in shown],
@@ -77,7 +73,7 @@ def build(df, title="", events=()):
     people = df.user.value_counts().index
     return {
         "name": title or (" & ".join(people) if len(people) == 2 else "Sohbet"),
-        "measures": MEASURES, "ranges": [name for name, _ in stats.REPLY_RANGES],
+        "measures": MEASURES,
         "history": [{**row, "date": stats.fmt_date(row["date"], True)} for row in stats.group_history(df, events)]
         if len(people) > 2 or events else [],
         "periods": [_period(part, label, part.date.min(), part.date.max()) for label, part in parts],
