@@ -23,7 +23,7 @@ TITLES = {
     "fast": ("Işık hızı", "Mesaj düştü, cevap yola çıktı.", "reply_s", 0, False),
     "talk": ("Çene şampiyonu", "Bu sohbetin motoru.", "messages", 0, False),
 }
-FALLBACK = ("Sakin güç", "Az yazdı, yazınca okundu.")
+FALLBACK = ("calm", "Sakin güç", "Az yazdı, yazınca okundu.")
 
 
 def assign_titles(people):
@@ -45,7 +45,7 @@ def assign_titles(people):
     titles, used = {}, set()
     for _, key, user in sorted(scores, key=lambda s: -s[0]):
         if user not in titles and key not in used:
-            titles[user] = TITLES[key][:2]
+            titles[user] = (key, *TITLES[key][:2])
             used.add(key)
     return {u: titles.get(u, FALLBACK) for u in people.index}
 
@@ -100,7 +100,7 @@ def build(df, year, title=""):
         facts += [(label, stats.fmt_int(n)) for label, n in optional if n]
         if pd.notna(row.reply_s):
             facts.append(("ortanca cevap", stats.fmt_duration(row.reply_s)))
-        return {"user": user, "title": titles[user][0], "why": titles[user][1],
+        return {"user": user, "key": titles[user][0], "title": titles[user][1], "why": titles[user][2],
                 "facts": facts, "emoji": row.top_emoji}
 
     return {
