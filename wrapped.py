@@ -4,6 +4,7 @@ from pathlib import Path
 
 import pandas as pd
 
+import english
 import stats
 
 TEMPLATES = Path(__file__).with_name("templates")
@@ -76,7 +77,7 @@ def _ranked(people, column):
     return [[u, int(n)] for u, n in people[column].sort_values(ascending=False, kind="stable").items() if n][:4]
 
 
-def _extra_cards(df, people):
+def _extra_cards(df, people, lang):
     """Yalnızca yeterince verisi olan kartlar; diğerleri None kalır ve gösterilmez."""
     active = people.index[people.messages >= 5][:6].tolist()
     swears, photos, randoms = (int(people[c].sum()) for c in ("swears", "photos", "randoms"))
@@ -95,12 +96,12 @@ def _extra_cards(df, people):
         if pairs and pairs[0][2] >= 10 else None,
         "left": {"n": int(left.sum()), "people": [[u, int(n)] for u, n in left.head(4).items()],
                  "hours": int(longest[0].total_seconds() // 3600), "user": longest[1],
-                 "date": stats.fmt_date(longest[2])} if left.sum() >= 10 else None,
+                 "date": stats.fmt_date(longest[2], lang=lang)} if left.sum() >= 10 else None,
         "quiz": [list(q) for q in quiz] if len(quiz) >= 5 else None,
     }
 
 
-def build(df, year, title=""):
+def build(df, year, title="", lang="tr"):
     """Şablonun beklediği sözlük: sayılar, sık kelimeler ve "Bunu kim yazdı?" oyunu için en çok 15 mesaj."""
     current = df[df.date.dt.year == year].reset_index(drop=True)
     if current.empty:
@@ -117,39 +118,43 @@ def build(df, year, title=""):
 
     def span(run):
         n, start, end = run
-        return {"n": n, "from": stats.fmt_date(start), "to": stats.fmt_date(end),
+        return {"n": n, "from": stats.fmt_date(start, lang=lang), "to": stats.fmt_date(end, lang=lang),
                 "start": (start - jan1).days} if n else None
 
     def card(user, row):
-        facts = [("mesaj", stats.fmt_int(row.messages)), ("kelime", stats.fmt_int(row.words))]
+        facts = [("mesaj", stats.fmt_int(row.messages, lang)), ("kelime", stats.fmt_int(row.words, lang))]
         optional = [("kahkaha", row.laughs), ("soru", row.questions), ("medya", row.media), ("emoji", row.emojis)]
         optional = sorted(optional, key=lambda x: -x[1])[:3]
-        facts += [(label, stats.fmt_int(n)) for label, n in optional if n]
+        facts += [(label, stats.fmt_int(n, lang)) for label, n in optional if n]
         if pd.notna(row.reply_s):
-            facts.append(("ortalama cevap", stats.fmt_duration(row.reply_s)))
-        return {"user": user, "key": titles[user][0], "title": titles[user][1], "why": titles[user][2],
+            facts.append(("ortalama cevap", stats.fmt_duration(row.reply_s, lang=lang)))
+        key, name, why = titles[user]
+        if lang == "en":
+            name, why = english.TITLES[key]
+            facts = [(english.FACTS[label], value) for label, value in facts]
+        return {"user": user, "key": key, "title": name, "why": why,
                 "facts": facts, "emoji": row.top_emoji}
 
     return {
         "year": year,
-        "name": title or (" & ".join(people.index) if len(people) == 2 else "Grubumuz"),
+        "name": title or (" & ".join(people.index) if len(people) == 2 else "Our group" if lang == "en" else "Grubumuz"),
         "users": len(people), "messages": info["messages"], "words": info["words"],
         "activeDays": info["active_days"],
-        "last": stats.fmt_date(info["last"]), "first": stats.fmt_date(info["first"]),
+        "last": stats.fmt_date(info["last"], lang=lang), "first": stats.fmt_date(info["first"], lang=lang),
         "versus": _versus_last_year(df, year),
         "ranking": [[u, int(n)] for u, n in people.messages.head(6).items()],
         "months": [int((current.date.dt.month == m).sum()) if ok else None for m, ok in enumerate(in_chat, 1)],
-        "busiest": {"date": stats.fmt_date(info["busiest_day"]), "n": info["busiest_count"],
-                    "weekday": stats.GUNLER[info["busiest_day"].weekday()],
+        "busiest": {"date": stats.fmt_date(info["busiest_day"], lang=lang), "n": info["busiest_count"],
+                    "weekday": stats.fmt_weekday(info["busiest_day"], lang),
                     "hours": busiest.hour.value_counts().reindex(range(24), fill_value=0).tolist()},
         "hours": current.hour.value_counts().reindex(range(24), fill_value=0).tolist(),
         "owl": _top(people, "night", 5),
         "emojis": stats.top_emojis(current, 6), "words_top": stats.top_words(current, 7),
         "laughs": info["laughs"], "laugher": _top(people, "laughs", 5),
-        "fastest": {"user": replies.index[0], "t": stats.fmt_duration(replies.iloc[0])} if len(replies) > 1 and replies.iloc[0] < replies.iloc[1] else None,
+        "fastest": {"user": replies.index[0], "t": stats.fmt_duration(replies.iloc[0], lang=lang)} if len(replies) > 1 and replies.iloc[0] < replies.iloc[1] else None,
         "starter": _top(people, "starts", 3) if len(people) > 1 else None,
         "asker": _top(people, "questions", 5) if len(people) > 1 else None,
-        **_extra_cards(current, people),
+        **_extra_cards(current, people, lang),
         "streak": span(streak), "silence": span(silence),
         "days": [int(counts.get(d, 0)) if df.day.min() <= d <= df.day.max() else None
                  for d in pd.date_range(jan1, pd.Timestamp(year, 12, 31))],
@@ -163,14 +168,16 @@ def to_json(data):
     return payload.replace("\u2028", "\\u2028").replace("\u2029", "\\u2029")
 
 
-def template():
+def template(lang="tr"):
     """Verisi boş, karakterleri ve konfetisi içinde hikâye sayfası."""
     html = (TEMPLATES / "wrapped.html").read_text(encoding="utf-8")
+    if lang == "en":
+        html = english.translate(html, english.WRAPPED)
     peeps = json.loads((TEMPLATES / "peeps.json").read_text(encoding="utf-8"))
     html = html.replace("/*PEEPS*/null", to_json(peeps))
     return html.replace("/*CONFETTI*/", (TEMPLATES / "confetti.browser.js").read_text(encoding="utf-8"))
 
 
-def render(data):
+def render(data, lang="tr"):
     """Tek dosyalık, kendi başına açılan HTML."""
-    return template().replace("/*DATA*/null", to_json(data), 1)
+    return template(lang).replace("/*DATA*/null", to_json(data), 1)
