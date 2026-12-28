@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="tr"><head><meta charset="utf-8">
+<title>WhatsApp sohbet analizi</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anton&family=Archivo:wght@500;700&family=Figtree:wght@500;700&family=Outfit:wght@500;700&family=Paytone+One&family=Shrikhand&display=swap">
+<style>
+:root{color-scheme:light}*{box-sizing:border-box;min-width:0}
+body{margin:0;font:500 16px/1.45 var(--fb);background:var(--kagit);color:var(--koyu)}
+.A{--fd:'Paytone One',system-ui,sans-serif;--fb:Figtree,system-ui,sans-serif;--r:99px;--kagit:#fff4de;--koyu:#0c2b22}
+.B{--fd:Anton,Impact,sans-serif;--fb:Archivo,system-ui,sans-serif;--r:0px;--kagit:#fff;--koyu:#111}
+.C{--fd:Shrikhand,Georgia,serif;--fb:Outfit,system-ui,sans-serif;--r:10px;--kagit:#fff3e0;--koyu:#3b1140}
+h1,h2,h3,p{margin:0}h1,h2,.D{font-family:var(--fd);font-weight:400;text-wrap:balance}
+h2{font-size:clamp(30px,8.4vw,46px);line-height:1.1}.B h2{font-size:clamp(36px,10.4vw,60px);line-height:1.2}
+h3{font-size:17px;font-weight:700;margin-bottom:12px}
+button{font:inherit;color:inherit;cursor:pointer}button:focus-visible,[tabindex]:focus-visible{outline:3px solid currentColor;outline-offset:2px}
+/* üst çubuk */
+#ust{position:sticky;top:0;z-index:5;background:var(--koyu);color:var(--kagit);padding:10px 20px;display:flex;gap:10px 18px;align-items:center;flex-wrap:wrap}
+.sec{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;padding:3px;margin:-3px}.sec::-webkit-scrollbar{display:none}
+.sec button{flex:none;min-height:44px;padding:0 16px;border:2px solid currentColor;background:none;border-radius:var(--r);font-weight:700;white-space:nowrap}
+.sec button[aria-pressed=true]{background:var(--m,var(--kagit));color:var(--z,var(--koyu));border-color:var(--m,var(--kagit))}
+#ust .sag{margin-left:auto}
+/* bölümler */
+main{display:grid;grid-template-columns:minmax(0,1fr)}
+section{background:var(--z);color:var(--m);padding:44px 20px 48px;position:relative}
+.ic{max-width:1080px;margin:auto;display:grid;gap:26px}.ic>p{max-width:62ch}
+.iki{display:grid;gap:34px}
+.dev{font-family:var(--fd);line-height:.95;font-size:clamp(76px,25vw,210px);letter-spacing:-.01em;white-space:nowrap}
+.B .dev{line-height:1.18}
+.say{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:18px 16px}.say b{display:block;font:400 28px/1.2 var(--fd)}.say span{font-size:15px}
+.cta{text-decoration:none;display:flex;align-items:center;justify-content:space-between;gap:16px;width:100%;text-align:left;border:0;background:var(--m);color:var(--z);padding:18px 24px;border-radius:min(var(--r),32px);font:400 24px/1.2 var(--fd)}.cta svg{flex:none}
+/* çubuklar */
+.yat{display:grid;gap:13px}.yat>div{display:grid;gap:4px}.yat p{display:flex;justify-content:space-between;gap:12px;font-size:16px}.yat p b:first-child{overflow-wrap:anywhere}.yat p b:last-child{font-variant-numeric:tabular-nums;white-space:nowrap}
+.yat i{display:block;height:16px;min-width:4px;border-radius:0 var(--r) var(--r) 0;background:var(--c)}.A .yat i{border-radius:99px}.yat .ilk i{background:var(--h)}.yat small{font-size:14px}
+.sut{display:flex;align-items:flex-end;gap:var(--g,3px);height:var(--y,150px);border-bottom:2px solid var(--m)}.sut i{flex:1;background:var(--c);border-radius:min(var(--r),6px) min(var(--r),6px) 0 0;position:relative}.sut i.p{background:var(--h)}.sut i::after{content:"";position:absolute;inset:auto 0 0;height:var(--y,150px)}
+.eks{display:flex;justify-content:space-between;font-size:14px;margin-top:6px}.eks.es span{flex:1;text-align:center}
+.isi{display:grid;grid-template-columns:36px repeat(24,1fr);gap:2px;align-items:center;font-size:14px}.isi i{aspect-ratio:1;border-radius:min(var(--r),30%);background:color-mix(in oklab,var(--c) var(--o),var(--bos))}.isi span{white-space:nowrap}
+@media(min-width:900px){.isi i{aspect-ratio:1.4}}
+.not{display:grid;gap:18px;grid-template-columns:repeat(auto-fit,minmax(150px,1fr))}.not b{display:block;font:400 25px/1.2 var(--fd)}.not span{font-size:15px}
+.balon{width:100%;max-width:560px;margin:auto;display:block;font-family:var(--fd)}
+.liste{columns:2;column-gap:28px;padding:0;margin:0;list-style:none}.liste li{display:flex;justify-content:space-between;gap:8px;padding:6px 0;border-bottom:1px solid color-mix(in srgb,currentColor 28%,transparent);break-inside:avoid}.liste b{font-variant-numeric:tabular-nums}
+@media(min-width:900px){.liste{columns:3}}
+.emo{display:grid;gap:16px}.emo div{display:grid;gap:2px}.emo .D{font-size:32px;line-height:1.35;letter-spacing:.12em;white-space:nowrap}
+.kim{display:grid;gap:16px 24px;align-content:start}.yan{display:flex;flex-wrap:wrap;gap:12px 28px}
+.kuf{display:grid;gap:14px}.kuf div{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 14px}.kuf .D{font-size:clamp(30px,9vw,44px);line-height:1.2}.kuf small{font-size:16px}
+.huy{display:grid;gap:30px}.huy h3{margin-bottom:4px}.huy .D+p{margin-bottom:12px}.huy .D{font-size:clamp(26px,7.4vw,36px);line-height:1.2;overflow-wrap:anywhere}
+.gec{list-style:none;margin:0;padding:0;display:grid;max-width:720px}.gec li{display:grid;grid-template-columns:128px 1fr;gap:14px;padding:11px 0;border-top:2px solid}.gec li span{overflow-wrap:anywhere}
+.tab{overflow-x:auto;margin:0 -20px;padding:0 20px}table{border-collapse:collapse;font-size:15px;width:100%}th,td{padding:9px 12px;text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums;border-bottom:1px solid color-mix(in srgb,currentColor 25%,transparent)}th:first-child{text-align:left;position:sticky;left:0;background:var(--z);padding-left:0}thead th{border-bottom:2px solid}
+#ipucu{position:fixed;z-index:9;pointer-events:none;background:#111;color:#fff;font:500 15px/1.35 var(--fb);padding:8px 12px;border-radius:8px;max-width:230px;opacity:0}#ipucu.on{opacity:1}
+#film{border:0;padding:0;margin:0;width:100%;height:100%;max-width:none;max-height:none;background:#111}#film[open]{display:flex;flex-direction:column}#film iframe{flex:1;border:0;width:100%}#kapat{flex:none;min-height:46px;border:0;background:#111;color:#fff;font-weight:700;text-align:right;padding:0 22px}
+footer{padding:26px 20px 40px;text-align:center;font-size:15px;background:var(--koyu);color:var(--kagit)}
+/* A: bölümler sohbet baloncuğu gibi üst üste biner */
+.A section{border-radius:44px 44px 0 0;margin-top:-44px;padding-bottom:92px}.A #hero{border-radius:0;margin-top:0}.A section:nth-child(even){border-radius:44px 0 0 0}.A section:nth-child(odd):not(#hero){border-radius:0 44px 0 0}
+/* B: gazete */
+.B .mast{background:#e0121b;color:#fff;text-align:center;font:400 clamp(36px,12vw,112px)/1.4 Anton,Impact,sans-serif;white-space:nowrap}.B .kun{display:flex;justify-content:space-between;gap:12px;border-bottom:2px solid;padding-bottom:6px;font-size:15px}
+.B section{padding-block:34px 38px}.B section.bz .ic{border-top:6px solid #111;padding-top:18px}
+.B #hero .ic{gap:16px}
+/* C: kemerler */
+.C section{padding-top:64px;margin-top:0}.C section:not(#hero)::before{content:"";position:absolute;left:0;right:0;top:-1px;height:34px;background:radial-gradient(ellipse 50% 100% at 50% 0,var(--once) 98%,transparent)}
+.C .say b{font-size:24px}.kemer{position:absolute;right:0;top:0;width:min(46vw,300px);height:auto;pointer-events:none}.C #hero{overflow:hidden;padding:clamp(120px,34vw,170px) 20px 70px}.C #hero .ic{position:relative}
+@media(min-width:900px){main{grid-template-columns:1fr 1fr}section.g{grid-column:1/-1}section{padding-inline:40px}.iki{grid-template-columns:1fr 1fr;gap:56px}.huy{grid-template-columns:1fr 1fr 2fr;gap:40px}.kim{grid-template-columns:1fr 1fr}#topics .yat{grid-template-columns:1fr 1fr;gap:16px 56px}
+.tab{margin:0;padding:0}section:not(.g) .ic{max-width:480px}.C section:not(.g)::before{display:none}.A section:not(.g){border-radius:0;margin-top:-44px}}
+@media(max-width:520px){#ust .sag{margin-left:0}#ust{position:static;padding-block:8px}.say{grid-template-columns:repeat(3,1fr)}}
+</style></head><body class="A">
+<div id="ust"><div class="sec" id="donem" role="group" aria-label="Dönem"></div><div class="sec sag" id="stil" role="group" aria-label="Stil"></div></div>
+<main id="m"></main><footer>Whatsapp Chat Analyser</footer><div id="ipucu" role="status"></div>
+<dialog id="film" aria-label="Wrapped"><button id="kapat">Kapat</button></dialog>
+<script id="hikaye" type="application/json">/*STORY*/null</script>
+<script id="veri" type="application/json">/*DATA*/null</script>
+<script>{
+const V=JSON.parse(document.getElementById('veri').textContent),$=i=>document.getElementById(i);
+const st={t:'A',d:0,olcu:'messages',kisi:-1,gor:'balon',tur:'kelime',bag:false,sansur:false};
+const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt()+';'),f=n=>Number(n).toLocaleString('tr-TR'),kk=n=>n>=1e5?f(Math.round(n/1e3))+' bin':f(n);
+const GUN=['Pzt','Sal','Çar','Per','Cum','Cmt','Paz'],GUNU=['Pazartesi','Salı','Çarşamba','Perşembe','Cuma','Cumartesi','Pazar'],AY=['Oca','Şub','Mar','Nis','May','Haz','Tem','Ağu','Eyl','Eki','Kas','Ara'],sa=h=>String(h).padStart(2,'0')+'.00';
+const T=s=>`data-t="${esc(s)}"`;
+// zemin, yazı, işaret, vurgu
+const N='#0c2b22',G='#25d366',R='#fff4de',O='#ff6242',L='#cbb0ff',Y='#ffd43b',W='#ffffff',K='#111111',RD='#e0121b',YL='#ffd900';
+const AU='#3b1140',PK='#ff5fa2',OR='#ff8a1f',SU='#ffd23f',SK='#7fd8f5',CR='#fff3e0';
+const RENK={
+A:{hero:[G,N,N,R],time:[R,N,'#17934a',O],who:[N,R,G,Y],when:[L,N,N,O],words:[R,N,G,O],emoji:[Y,N,N,O],swear:[O,N,N,R],habits:[R,N,N,O],history:[L,N,N,O],topics:[N,R,L,Y],reply:[Y,N,N,O],burst:[G,N,N,R],table:[R,N,N,O]},
+B:{hero:[W,K,K,RD],time:[W,K,K,RD],who:[YL,K,K,RD],when:[W,K,K,RD],words:[W,K,K,RD],emoji:[W,K,K,RD],swear:[K,W,W,YL],habits:[W,K,K,RD],history:[W,K,K,RD],topics:[YL,K,K,RD],reply:[W,K,K,RD],burst:[RD,W,W,YL],table:[W,K,K,RD]},
+C:{hero:[AU,CR,PK,SU],time:[SU,AU,AU,'#d4246e'],who:[AU,CR,SK,SU],when:[PK,AU,AU,CR],words:[CR,AU,OR,PK],emoji:[SK,AU,AU,CR],swear:[OR,AU,AU,CR],habits:[SU,AU,AU,CR],history:[PK,AU,AU,CR],topics:[AU,CR,PK,SU],reply:[OR,AU,AU,CR],burst:[SK,AU,AU,'#d4246e'],table:[CR,AU,AU,PK]}};
+const yat=(rows,birim='')=>{const x=Math.max(...rows.map(r=>r[1]),1);return `<div class="yat">${rows.map(([a,n,alt],i)=>`<div class="${n&&n==x&&!i?'ilk':''}" ${T(`${a}: ${f(n)} ${birim}`)}><p><b>${esc(a)}</b><b>${f(n)}</b></p><i style="width:${n/x*100}%"></i>${alt?`<small>${esc(alt)}</small>`:''}</div>`).join('')}</div>`};
+const sut=(rows,o='')=>{const x=Math.max(...rows.map(r=>r[1]),1),p=rows.findIndex(r=>r[1]==x);return `<div class="sut" style="${o}">${rows.map(([a,n],i)=>`<i class="${i==p?'p':''}" style="height:${n/x*100}%" ${T(`${a}: ${f(n)} mesaj`)}></i>`).join('')}</div>`};
+const eks=(l,es)=>`<div class="eks ${es?'es':''}" aria-hidden="true">${l.map(x=>`<span>${x}</span>`).join('')}</div>`;
+const CUMLE={messages:'En çok yazan',words:'En çok kelime harcayan',photos:'En çok fotoğraf atan',videos:'En çok video atan',stickers:'En çok sticker atan',voices:'En çok ses kaydı atan',links:'En çok link atan',emojis:'En çok emoji kullanan',laughs:'En çok gülen',randoms:'En çok random atan',questions:'En çok soran',swears:'En çok küfreden',night:'Gece en çok yazan',mornings:'En çok günaydın diyen',morning_first:'Günaydını ilk yazan',starts:'Sohbeti en çok başlatan',closes:'Günü en çok kapatan',mentioned:'Adı en çok geçen',deleted:'En çok mesaj silen'};
+const enc=(P,k)=>[...P.people].sort((a,b)=>b[k]-a[k]);
+const sansurle=w=>st.sansur&&w.length>1?w[0]+'*'.repeat(w.length-1):w;
+function gunler(P){const n=P.days.n,b=new Date(P.days.start+'T12:00');const adim=n.length>200?7:1,out=[];for(let i=0;i<n.length;i+=adim){const d=new Date(b);d.setDate(d.getDate()+i);out.push([(adim>1?'Hafta: ':'')+d.getDate()+' '+AY[d.getMonth()]+' '+d.getFullYear(),n.slice(i,i+adim).reduce((x,y)=>x+y,0),d])}return out}
+function alan(P){const g=gunler(P),w=1000,h=300,x=Math.max(...g.map(r=>r[1])),p=g.findIndex(r=>r[1]==x),X=i=>g.length<2?w/2:i/(g.length-1)*w,Yy=v=>h-v/x*(h-14);
+const yol=g.map((r,i)=>`${i?'L':'M'}${X(i).toFixed(1)} ${Yy(r[1]).toFixed(1)}`).join('');
+const bas=[g[0],g[g.length>>1],g[g.length-1]].map(r=>AY[r[2].getMonth()]+' '+r[2].getFullYear());
+return `<div><h3>${g[0][0].startsWith('Hafta')?'Haftalık':'Günlük'} mesaj sayısı</h3><div style="position:relative;height:clamp(150px,30vw,260px)"><svg viewBox="0 0 ${w} ${h}" preserveAspectRatio="none" style="width:100%;height:100%;display:block" aria-hidden="true"><path d="${yol}L${w} ${h}L0 ${h}Z" fill="var(--c)" opacity=".18"/><path d="${yol}" fill="none" stroke="var(--c)" stroke-width="2.5" vector-effect="non-scaling-stroke" stroke-linejoin="round"/></svg><b style="position:absolute;width:12px;height:12px;border-radius:50%;background:var(--h);box-shadow:0 0 0 2px var(--z);left:calc(${X(p)/w*100}% - 6px);top:calc(${Yy(x)/h*100}% - 6px)"></b><div style="position:absolute;inset:0;display:flex">${g.map(r=>`<u style="flex:1" ${T(`${r[0]}: ${f(r[1])} mesaj`)}></u>`).join('')}</div></div>${eks(bas)}</div>`}
+function paket(list){const W0=360,H=400,mx=list[0][1],top=list.reduce((s,r)=>s+r[1]/mx,0),k=Math.sqrt(W0*H*.62/Math.PI/top),C=[];
+for(const[w,n]of list){const r=Math.max(k*Math.sqrt(n/mx),9);let best;for(let a=0;a<900;a++){const q=a*.35,m=Math.sqrt(a)*7.2,x=W0/2+Math.cos(q)*m*.86,y=H/2+Math.sin(q)*m;if(C.every(c=>Math.hypot(c.x-x,c.y-y)>c.r+r+2)){best={x,y,r,w,n};break}}best&&C.push(best)}
+const x0=Math.min(...C.map(c=>c.x-c.r)),x1=Math.max(...C.map(c=>c.x+c.r)),y0=Math.min(...C.map(c=>c.y-c.r)),y1=Math.max(...C.map(c=>c.y+c.r));
+return `<svg class="balon" viewBox="${x0} ${y0} ${x1-x0} ${y1-y0}" role="img" aria-label="En sık kelimeler">${C.map((c,i)=>{const fs=Math.min(c.r*1.76/(c.w.length*{A:.7,B:.5,C:.76}[st.t]),c.r*.75);return `<g ${T(`${c.w}: ${f(c.n)} kez`)}>${st.t=='B'?`<rect x="${c.x-c.r}" y="${c.y-c.r}" width="${2*c.r}" height="${2*c.r}" rx="${c.r}" fill="${i?'var(--c)':'var(--h)'}"/>`:`<circle cx="${c.x}" cy="${c.y}" r="${c.r}" fill="${i?'var(--c)':'var(--h)'}"/>`}${(z=>`<text x="${c.x}" y="${c.y+z*.35}" text-anchor="middle" font-size="${z}" fill="${st.t=='B'?'#fff':'var(--m)'}">${esc(fs<9?c.w.slice(0,Math.max(3,Math.floor(c.w.length*fs/9)-1))+'…':c.w)}</text>`)(Math.max(fs,9))}</g>`}).join('')}</svg>`}
+const dugme=(ad,list,sec)=>`<div class="sec" role="group">${list.map(([v,l])=>`<button data-k="${ad}" data-v="${v}" aria-pressed="${v==sec}">${esc(l)}</button>`).join('')}</div>`;
+const yil=P=>/^\d+$/.test(P.label)?P.label:V.periods[1].label;
+const B={
+hero(P){const t=P.totals,s=[['kelime',t.words],['fotoğraf',t.photos],['video',t.videos],['sticker',t.stickers],['ses kaydı',t.voices],['link',t.links],['emoji',t.emojis],['kahkaha',t.laughs],['random',t.randoms],['soru',t.questions],['küfür',t.swears],['silinen',t.deleted],['konuşulan gün',t.active_days]].filter(x=>x[1]);
+const bas=`<h1 style="font-size:clamp(27px,7vw,44px);line-height:1.15;overflow-wrap:anywhere">${esc(V.name)}</h1>`;
+return `${st.t=='B'?`<div class="mast">${t.users>2?'GRUP':'SOHBET'} POSTASI</div><div class="kun"><span>${P.first}</span><span>${P.last}</span></div>`:''}${bas}<div><div class="dev" style="${f(t.messages).length>5?`font-size:clamp(56px,${{A:20,B:25,C:18}[st.t]}vw,190px);`:''}color:${st.t=='A'?'inherit':'var(--h)'}">${f(t.messages)}</div><p style="font-size:20px">mesaj, ${t.users} kişi, ${f(t.active_days)} gün${st.t=='B'?'':`<br>${P.first} – ${P.last}`}</p></div><div class="say">${s.map(([a,n])=>`<div><b>${kk(n)}</b><span>${a}</span></div>`).join('')}</div><button class="cta" data-k="wrapped"><span>${yil(P)} Wrapped’ını izle</span><svg width="34" height="34" viewBox="0 0 34 34" aria-hidden="true"><path d="M8 4l22 13L8 30z" fill="currentColor"/></svg></button>`},
+time(P){const m=P.months;return `<h2>En yoğun gün <span style="white-space:nowrap">${P.busiest.date}</span></h2><p>${P.busiest.weekday} günü ${f(P.busiest.n)} mesaj yazıldı.</p>${alan(P)}<div class="iki"><div><h3>Aylara göre mesaj</h3>${sut(m,`--g:${m.length>14?2:5}px`)}${m.length>12?eks([m[0][0],m[m.length-1][0]]):eks(m.map(x=>x[0][0]),1)}</div><div class="not" style="align-content:center">${P.streak?`<div><span>Her gün konuşulan en uzun seri</span><b>${P.streak.n} gün</b><span>${P.streak.from} – ${P.streak.to}</span></div>`:''}${P.silence?`<div><span>En uzun sessizlik</span><b>${P.silence.n} gün</b><span>${P.silence.from} – ${P.silence.to}</span></div>`:''}<div><span>Konuşulan gün başına</span><b>${f(Math.round(P.totals.messages/P.totals.active_days))} mesaj</b></div></div></div>`},
+who(P){const ol=Object.entries(V.measures).filter(([k])=>P.people.some(p=>p[k]));if(!ol.some(o=>o[0]==st.olcu))st.olcu='messages';const k=st.olcu,l=enc(P,k),t=l.reduce((s,p)=>s+p[k],0);
+return `<h2>${CUMLE[k]} ${esc(l[0].user)}</h2>${dugme('olcu',ol,k)}<div class="iki"><div>${yat(l.map(p=>[p.user,p[k],`yüzde ${Math.round(p[k]/t*100)}`]),V.measures[k].toLocaleLowerCase('tr'))}</div><table style="align-self:start"><thead><tr><th scope="col">Kişi</th><th scope="col">Yazdığı<br>gün</th><th scope="col">Mesaj başına<br>kelime</th></tr></thead><tbody>${P.people.map(p=>`<tr><th scope="row" style="white-space:normal;overflow-wrap:anywhere">${esc(p.user)}</th><td>${f(p.days)}</td><td>${f(p.wpm)}</td></tr>`).join('')}</tbody></table></div>${P.others?`<p>${P.others} kişi daha az yazdığı için burada görünmüyor.</p>`:''}`},
+when(P){const h=[...Array(24)].map((_,i)=>P.heat.reduce((s,r)=>s+r[i],0)),g=P.heat.map(r=>r.reduce((a,b)=>a+b,0)),x=Math.max(...P.heat.flat()),ph=h.indexOf(Math.max(...h)),pg=g.indexOf(Math.max(...g));
+return `<h2>En hareketli saat ${sa(ph)}, en hareketli gün ${GUNU[pg]}</h2><div><h3>Hangi gün, hangi saat</h3><div class="isi" role="img" aria-label="Gün ve saate göre mesaj yoğunluğu">${P.heat.map((r,i)=>`<span>${GUN[i]}</span>${r.map((n,j)=>`<i style="--o:${n?Math.max(n/x*100,8):0}%" ${T(`${GUNU[i]} ${sa(j)}: ${f(n)} mesaj`)}></i>`).join('')}`).join('')}<span></span>${[0,6,12,18].map(q=>`<span style="grid-column:span 6">${String(q).padStart(2,'0')}</span>`).join('')}</div></div><div class="iki"><div><h3>Saatlere göre</h3>${sut(h.map((n,i)=>[sa(i),n]),'--y:120px')}${eks(['00','06','12','18','23'])}</div><div><h3>Günlere göre</h3>${sut(g.map((n,i)=>[GUNU[i],n]),'--y:120px;--g:8px')}${eks(GUN,1)}</div></div>`},
+words(P){const s=P.people[st.kisi]||P.all,ad=P.people[st.kisi]?.user,cum=st.tur=='cumle',l=cum?(st.bag?s.allSentences:s.sentences):(st.bag?s.allWords:s.topWords);
+return `<h2>${l.length?`${ad?esc(ad)+' en çok':'En çok'} “${esc(l[0][0])}” ${ad?'dedi':'dendi'}`:'Tekrar eden cümle yok'}</h2>${dugme('kisi',[[-1,'Herkes'],...P.people.map((p,i)=>[i,p.user])],st.kisi)}<div class="yan">${dugme('tur',[['kelime','Kelimeler'],['cumle','Cümleler']],st.tur)}${dugme('bag',[['','Bağlaçsız'],['1','Bağlaçlı']],st.bag?'1':'')}${cum?'':dugme('gor',[['balon','Baloncuk'],['liste','Liste']],st.gor)}</div>${cum?yat(l,'kez'):st.gor=='balon'&&l.length?paket(l.slice(0,15)):`<ol class="liste">${l.map(([w,n])=>`<li><span>${esc(w)}</span><b>${f(n)}</b></li>`).join('')}</ol>`}<p style="font-size:15px">${st.bag?'Bağlaçlar ve dolgu kelimeleri dahil.':'“ve”, “ama”, “bir” gibi bağlaç ve dolgu kelimeleri sayılmadı.'}</p>`},
+emoji(P){return P.all.topEmojis.length?`<h2>En çok kullanılan emojiler</h2><div class="emo">${[{user:'Herkes',topEmojis:P.all.topEmojis},...P.people].filter(p=>p.topEmojis.length).map(p=>`<div ${T(p.user+': '+p.topEmojis.map(e=>e[0]+' '+f(e[1])).join('  '))}><b>${esc(p.user)}</b><span class="D">${p.topEmojis.map(e=>e[0]).join('')}</span></div>`).join('')}</div>`:''},
+swear(P){if(!P.swears.length)return '';const l=enc(P,'swears')[0];return `<h2>Küfür şampiyonu ${esc(l.user)}</h2><p>${f(P.totals.swears)} küfrün ${f(l.swears)} tanesi ondan.</p><div class="kuf">${P.swears.map(([w,n,u,un])=>`<div><span class="D">${esc(sansurle(w))}</span><small>${f(n)} kez, en çok <b>${esc(u)}</b> (${f(un)})</small></div>`).join('')}</div>${dugme('sansur',[['','Sansürsüz'],['1','Sansürlü']],st.sansur?'1':'')}`},
+habits(P){const e=k=>{const p=enc(P,k)[0];return p[k]?p:null},m=e('mornings'),i=e('morning_first'),c=e('closes'),s=e('starts'),a=e('mentioned'),g=P.people.filter(p=>p.laugh),r=e('randoms'),l=e('laughs'),h=[];
+if(g.length)h.push(`<div><h3>İmza gülüşler</h3>${g.map(p=>`<p class="D">${esc(p.laugh[0])}</p><p>${esc(p.user)}, ${f(p.laugh[1])} kez</p>`).join('')}</div>`);
+if(P.pets.length)h.push(`<div><h3>Birbirinize nasıl sesleniyorsunuz</h3>${P.pets.slice(0,4).map(([w,n,u])=>`<p class="D">${esc(w)}</p><p>${f(n)} kez, en çok ${esc(u)}</p>`).join('')}</div>`);
+const q=[l&&['En çok gülen',l.user,f(l.laughs)+' mesajda güldü'],r&&['En çok random atan',r.user,f(r.randoms)+' mesajda klavyeye bastı'],m&&['Günaydın şampiyonu',m.user,f(m.mornings)+' günaydın'+(i?`, güne ilk yazan ${i.user}`:'')],c&&['Günü kapatan',c.user,f(c.closes)+' gece son mesaj ondan'],s&&['Sohbeti başlatan',s.user,f(s.starts)+' kez ilk yazan o'],a&&['Adı en çok geçen',a.user,'başkalarının '+f(a.mentioned)+' mesajında']].filter(Boolean);
+h.push(`<div class="kim">${q.map(([b,u,x])=>`<div><h3>${b}</h3><p class="D">${esc(u)}</p><p>${esc(x)}</p></div>`).join('')}</div>`);return `<h2>Bu sohbetin huyları</h2><div class="huy">${h.join('')}</div>`},
+history(P){const g=V.history;if(!g.length)return '';const ki=a=>a.map(esc).join(', ').replace(/, ([^,]*)$/,' ve $1');const s=e=>({created:`<b>${esc(e.who)}</b> grubu kurdu${e.name?`: “${esc(e.name)}”`:''}`,added:`<b>${esc(e.who)}</b>, <b>${ki(e.people)}</b> kişisini ekledi`.replace(/kişisini/,e.people.length>1?'kişilerini':'kişisini'),joined:`<b>${esc(e.who)}</b> bağlantıyla katıldı`,removed:`<b>${esc(e.who)}</b>, <b>${ki(e.people)}</b> kişisini çıkardı`,left:`<b>${esc(e.who)}</b> gruptan ayrıldı`,renamed:`<b>${esc(e.who)}</b> grubun adını “${esc(e.name)}” yaptı`,photo:`<b>${esc(e.who)}</b> grup fotoğrafını değiştirdi`,first:`<b>${esc(e.who)}</b> ilk mesajını yazdı`})[e.kind];
+const l=st.hep?g:g.slice(0,12);return `<h2>Grubun geçmişi</h2><ol class="gec">${l.map(e=>`<li><time>${e.date}</time><span>${s(e)}</span></li>`).join('')}</ol>${g.length>12?dugme('hep',[[st.hep?'':'1',st.hep?'Daha az göster':`Hepsini göster (${g.length})`]],'x'):''}${g.some(e=>e.kind=='first')?'<p style="font-size:15px">Katılma bildirimi dosyada olmayan kişiler için ilk mesaj tarihi yazıyor.</p>':''}`},
+topics(P){return P.topics.length?`<h2>En çok konuşulan konu: ${esc(P.topics[0][0].toLocaleLowerCase('tr'))}</h2>${yat(P.topics.slice(0,9).map(([a,n,u,un])=>[a,n,`en çok ${u}, ${f(un)} mesaj`]),'mesaj')}<p style="font-size:15px">Konular anahtar kelimelerden tahmin edilir.</p>`:''},
+reply(P){const l=P.people.filter(p=>p.replySeconds!=null).sort((a,b)=>a.replySeconds-b.replySeconds);if(l.length<2)return '';const x=Math.max(...l.map(p=>p.replySeconds),1),a=l[0],z=l[l.length-1],es=a.replySeconds==z.replySeconds;
+return `<h2>${es?'Herkes aynı hızda cevap veriyor':`En hızlı cevap ${esc(a.user)}, en yavaş ${esc(z.user)}`}</h2><div class="yat">${l.map((p,i)=>`<div class="${i||es?'':'ilk'}" ${T(p.user+': '+p.reply)}><p><b>${esc(p.user)}</b><b>${p.reply}</b></p><i style="width:${p.replySeconds/x*100}%"></i></div>`).join('')}</div><p style="font-size:15px">Kişi başına ortalama cevap süresi. Gece gibi 6 saatten uzun aralar sayılmadı.</p>`},
+burst(P){const b=P.burst;return `<h2>15 dakikada ${f(b.n)} mesaj</h2><p>${b.date}, saat ${b.time}. Sohbetin en hızlı aktığı an.</p><div>${sut(b.minutes.map((n,i)=>[`${i+1}. dakika`,n]),'--g:4px;--y:170px')}${eks(['1. dk','8. dk','15. dk'])}</div>`},
+table(P){const ol=Object.entries(V.measures).filter(([k])=>P.people.some(p=>p[k]));return `<h2>Bütün sayılar</h2><div class="tab" tabindex="0" role="region" aria-label="Kişi kişi bütün sayılar"><table><thead><tr><th scope="col">Ölçü</th>${P.people.map(p=>`<th scope="col">${esc(p.user)}</th>`).join('')}</tr></thead><tbody>${ol.map(([k,l])=>`<tr><th scope="row">${l}</th>${P.people.map(p=>`<td>${f(p[k])}</td>`).join('')}</tr>`).join('')}<tr><th scope="row">Ortalama cevap</th>${P.people.map(p=>`<td>${p.reply||'–'}</td>`).join('')}</tr><tr><th scope="row">Yazdığı gün</th>${P.people.map(p=>`<td>${f(p.days)}</td>`).join('')}</tr></tbody></table></div>`}};
+const YARIM=['emoji','swear','reply','burst'];
+function ciz(){const P=V.periods[st.d],kay=[...document.querySelectorAll('.sec')].map(e=>e.scrollLeft);document.body.className=st.t;let once='';
+$('donem').innerHTML=V.periods.map((p,i)=>`<button data-k="d" data-v="${i}" aria-pressed="${i==st.d}">${p.label}</button>`).join('');
+$('stil').innerHTML=[['A','Baloncuk'],['B','Gazete'],['C','Festival']].map(([v,l])=>`<button data-k="t" data-v="${v}" aria-pressed="${v==st.t}">${l}</button>`).join('');
+const var_=Object.keys(B).map(k=>[k,B[k](P)]).filter(x=>x[1]);
+$('m').innerHTML=var_.map(([k,h])=>{const[z,m,c,v]=RENK[st.t][k],es=YARIM[YARIM.indexOf(k)^1],tam=!YARIM.includes(k)||!var_.some(x=>x[0]==es);
+const s=`<section id="${k}" class="${tam?'g':''} ${z==W?'bz':''}" style="--z:${z};--m:${m};--c:${c};--h:${v};--bos:color-mix(in srgb,${c} 9%,${z});--once:${once}">${st.t=='C'&&k=='hero'?`<svg class="kemer" viewBox="210 0 190 190" aria-hidden="true">${[[190,PK],[150,OR],[110,SU],[70,SK]].map(([r,q])=>`<circle cx="400" cy="0" r="${r}" fill="${q}"/>`).join('')}</svg>`:''}<div class="ic">${h}</div></section>`;once=z;return s}).join('');
+document.querySelectorAll('.sec').forEach((e,i)=>e.scrollLeft=kay[i]||0)}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-k]');if(!b)return;const{k,v}=b.dataset;if(k=='wrapped')return izle();if(k=='t')st.secti=true;const id=b.closest('section')?.id,y=id&&$(id).getBoundingClientRect().top;st[k]=k=='d'||k=='kisi'?+v:k=='sansur'||k=='hep'||k=='bag'?!!v:v;if(k=='d')st.kisi=-1;ciz();if(id)scrollBy(0,$(id).getBoundingClientRect().top-y);document.querySelector(`[data-k="${k}"][data-v="${v}"]`)?.focus({preventScroll:true})});
+const ip=$('ipucu'),goster=e=>{const t=e.target.closest?.('[data-t]');if(!t)return ip.classList.remove('on');ip.textContent=t.dataset.t;ip.classList.add('on');const r=ip.getBoundingClientRect();ip.style.left=Math.max(8,Math.min(innerWidth-r.width-8,e.clientX-r.width/2))+'px';ip.style.top=Math.max(8,e.clientY-r.height-16)+'px'};
+document.addEventListener('pointermove',goster);document.addEventListener('pointerdown',goster);document.addEventListener('scroll',()=>ip.classList.remove('on'),{passive:true});
+// Wrapped, dashboard'un üstünde kendi çerçevesinde açılır.
+const H=JSON.parse($('hikaye').textContent),film=$('film');
+function izle(){const f=document.createElement('iframe');f.title='Wrapped';f.srcdoc=H.html.replace('/*STIL*/null',()=>st.secti?JSON.stringify(st.t):'null').replace('/*DATA*/null',()=>JSON.stringify(H.years[yil(V.periods[st.d])]).replace(/</g,'\\u003c'));film.append(f);film.showModal();f.focus()}
+$('kapat').onclick=()=>film.close();film.addEventListener('close',()=>film.querySelector('iframe')?.remove());
+addEventListener('message',e=>{const f=film.querySelector('iframe');if(f&&e.source===f.contentWindow&&RENK[e.data?.stil]){st.t=e.data.stil;st.secti=true;ciz()}});
+window.pano={st,ciz};ciz();
+// Diğer stillerin yazı tipleri önceden iner, stil değişince yedek yazı tipi görünmez.
+for(const y of ['400 40px "Paytone One"','400 40px Anton','400 40px Shrikhand','500 16px Figtree','500 16px Archivo','500 16px Outfit'])document.fonts.load(y,'aş').catch(()=>{});
+}</script></body></html>
