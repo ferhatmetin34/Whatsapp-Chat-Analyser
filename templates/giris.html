@@ -1,0 +1,59 @@
+<style>
+:root{--gz:#cbb0ff;--gm:#0c2b22;--gd:#0c2b22;--gdy:#fff4de;--gn:#fff4de;--gb:#ffd43b;--gs:#0c2b22}
+[data-testid="stHeader"],[data-testid="stToolbar"]{display:none}
+[data-testid="stApp"]{background:#0c2b22}
+[data-testid="stMainBlockContainer"]{max-width:none;padding:0}
+[data-testid="stMainBlockContainer"] [data-testid="stVerticalBlock"]{gap:0}
+.st-key-giris{background:var(--gz);color:var(--gm);padding:22px 20px 74px;overflow:hidden}
+.st-key-giris>*{width:100%;max-width:460px;margin-inline:auto}
+.g-ad{font:700 17px/1.3 Figtree,system-ui,sans-serif;margin:0 0 10px}
+.g-bas{font:400 clamp(38px,11.4vw,68px)/1.04 'Paytone One',system-ui,sans-serif;margin:0;padding:0;letter-spacing:-.01em;text-wrap:balance;color:inherit}
+.g-alt{font:500 18px/1.45 Figtree,system-ui,sans-serif;margin:12px 0 0;max-width:34ch}
+.g-yel{position:relative;height:236px;margin:18px 0 16px}
+.g-yel img{position:absolute;left:50%;top:0;width:122px;border-radius:16px;box-shadow:0 10px 24px #0c2b2255}
+.g-yel img:nth-child(1){transform:translateX(-122%) rotate(-9deg);top:18px}.g-yel img:nth-child(2){transform:translateX(22%) rotate(9deg);top:18px}.g-yel img:nth-child(3){transform:translateX(-50%);width:130px}
+/* Dosya yükleme alanı tek bir büyük düğme gibi durur, dosya sürüklemek yine çalışır. */
+.st-key-giris [data-testid="stFileUploaderDropzone"]{padding:0;border:0;background:none;display:block;min-height:0}
+.st-key-giris [data-testid="stFileUploaderDropzone"]>span,.st-key-giris [data-testid="stFileUploaderDropzone"]>span button{display:flex;width:100%}
+.st-key-giris [data-testid="stFileUploaderDropzone"]>span button{justify-content:center;min-height:66px;border:0;border-radius:33px;background:var(--gd);color:var(--gdy)}
+.st-key-giris [data-testid="stFileUploaderDropzone"]>span button:hover{background:color-mix(in srgb,var(--gd) 88%,#fff);color:var(--gdy)}
+.st-key-giris [data-testid="stFileUploaderDropzone"]>span button p{font-size:0}
+.st-key-giris [data-testid="stFileUploaderDropzone"]>span button p::after{content:"Sohbetini yükle";font:400 22px/1.2 'Paytone One',system-ui,sans-serif}
+.st-key-giris [data-testid="stFileUploaderDropzone"]>span button [data-testid="stIconMaterial"]{font-size:26px;color:inherit}
+.st-key-giris [data-testid="stFileUploaderDropzone"] [aria-label="Add files"]{width:100%;min-height:56px;margin-top:10px;border-radius:28px;background:var(--gd);color:var(--gdy)}.st-key-giris [data-testid="stFileUploaderDropzone"] [aria-label="Add files"]>div{display:none}.st-key-giris [data-testid="stFileUploaderDropzone"] [aria-label="Add files"]::after{content:"Başka dosya seç";font:700 17px/1.2 Figtree,system-ui,sans-serif}
+.st-key-giris [data-testid="stFileUploaderDropzone"]:has([data-testid="stFileChips"])>div,.st-key-giris [data-testid="stFileChips"]{display:block;width:100%}
+.st-key-giris [data-testid="stFileUploaderDropzoneInstructions"]{display:none}
+.st-key-giris [data-testid="stButton"] button{width:100%;min-height:56px;margin-top:10px;border:2.5px solid var(--gm);background:none;color:var(--gm)}
+.st-key-giris [data-testid="stButton"] button:hover{background:color-mix(in srgb,var(--gm) 10%,transparent);color:var(--gm);border-color:var(--gm)}
+.st-key-giris [data-testid="stButton"] button p{font-weight:700;font-size:17px}
+.st-key-giris button:focus-visible{outline:3px solid var(--gm);outline-offset:3px;box-shadow:none}
+.st-key-giris [data-testid="stSpinner"]{margin-top:12px}
+.st-key-giris [data-testid="stAlert"]{margin-top:12px}.st-key-giris [data-testid="stAlertContainer"]{background:#fff4de;color:#0c2b22;border-radius:20px}
+.g-giz{font:500 16px/1.45 Figtree,system-ui,sans-serif;margin:16px 0 0}
+.g{font:500 17px/1.45 Figtree,system-ui,sans-serif}
+.g h2{font:400 clamp(30px,8.4vw,44px)/1.1 'Paytone One',system-ui,sans-serif;margin:0;padding:0;color:inherit;text-wrap:balance}
+.g p{margin:0}.g section{position:relative;padding:42px 20px 86px;margin-top:-44px;border-radius:44px 44px 0 0}.g section>*{max-width:1080px;margin-inline:auto}
+.g-ne{background:var(--gn);color:#0c2b22}.g-ne>p{margin-top:10px}
+.g-ray{display:flex;gap:14px;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;margin:22px -20px 0!important;padding:0 20px;scroll-padding:20px;max-width:none!important}.g-ray img{flex:none;width:min(47vw,210px);aspect-ratio:9/16;border-radius:16px;scroll-snap-align:start}
+.g-na{background:var(--gb);color:#0c2b22}.g-iki{display:grid;gap:30px;margin-top:24px}
+.g-iki h3{font:700 19px/1.3 Figtree,system-ui,sans-serif;margin:0 0 12px;padding:0;color:inherit}
+.g-iki p{width:fit-content;max-width:88%;padding:12px 18px;border-radius:22px 22px 22px 6px;background:#fff4de;margin-bottom:8px}.g-iki p.son{margin-left:auto;background:#0c2b22;color:#fff4de;border-radius:22px 22px 6px 22px}
+.g footer{background:var(--gs);color:#fff4de;position:relative;margin-top:-44px;border-radius:44px 44px 0 0;padding:34px 20px 40px;text-align:center}.g footer p+p{margin-top:6px;font-size:15px}.g footer a{color:inherit;font-weight:700}
+@media(min-width:900px){
+.st-key-giris{display:grid;grid-template-columns:minmax(0,480px) minmax(0,480px);justify-content:center;column-gap:60px;padding:64px 40px 110px;align-content:center}
+.st-key-giris>*{grid-column:1;margin:0;max-width:none}.st-key-giris>:has(.g-yel){grid-column:2;grid-row:1/span 7;align-self:center}
+.g-alt{font-size:20px}.g-bas+.g-alt{margin-bottom:26px}.g-yel{height:440px;margin:0}.g-yel img{width:212px;border-radius:22px}.g-yel img:nth-child(1){transform:translateX(-112%) rotate(-8deg)}.g-yel img:nth-child(2){transform:translateX(12%) rotate(8deg)}.g-yel img:nth-child(3){width:236px}
+.g section{padding:60px 40px 110px}.g-iki{grid-template-columns:1fr 1fr;gap:60px}.g-ray{margin-inline:-40px!important;--k:max(40px,calc(50vw - 540px));padding-inline:var(--k);scroll-padding:var(--k)}}
+</style>
+<!--bolum-->
+<p class="g-ad">Analyse Your Chat</p>
+<h1 class="g-bas">Sohbetin neler anlatıyor?</h1>
+<p class="g-alt">WhatsApp sohbetini yükle, yılın Wrapped’ını izle. En çok kim yazmış, kim küfretmiş, gör.</p>
+<!--bolum-->
+<div class="g-yel" role="img" aria-label="Örnek Wrapped kartları"><img src="B-2.webp" alt=""><img src="C-0.webp" alt=""><img src="A-1.webp" alt=""></div>
+<!--bolum-->
+<p class="g-giz">Sonucunu yalnızca sen görürsün. Dosyan diske kaydedilmez, sayfayı kapatınca silinir.</p>
+<!--bolum-->
+<div class="g"><section class="g-ne"><h2>Bunları göreceksin</h2><p>Kartlar üç stilde. Beğendiğini paylaş ya da hepsini PDF indir.</p><div class="g-ray" tabindex="0" role="region" aria-label="Örnek kartlar, yana kaydır">@RAY@</div></section>
+<section class="g-na"><h2>Dosyayı nasıl alırım?</h2><div class="g-iki"><div><h3>iPhone</h3><p>WhatsApp’ta sohbeti aç, üstteki ada dokun.</p><p>En altta <b>Sohbeti dışa aktar</b>’a dokun.</p><p><b>Medyasız</b> seç, <b>Dosyalar’a Kaydet</b>.</p><p class="son">Dosyayı buraya yükle.</p></div><div><h3>Android</h3><p>Sohbeti aç, sağ üstte üç noktaya dokun.</p><p><b>Diğer</b>, sonra <b>Sohbeti dışa aktar</b>.</p><p><b>Medyasız</b> seç, dosyayı telefonuna kaydet.</p><p class="son">Dosyayı buraya yükle.</p></div></div></section>
+<footer><p>Ferhat Metin, <a href="https://linkedin.com/in/ferhat-metin" target="_blank" rel="noopener">LinkedIn</a></p><p>WhatsApp’ın resmî uygulaması değildir.</p></footer></div>
