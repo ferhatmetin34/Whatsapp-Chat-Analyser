@@ -67,7 +67,7 @@ def test_bad_files(raw):
 
 @pytest.mark.parametrize("word, expected", [
     ("hahaha", True), ("ahahah", True), ("sjdkdk", True), ("skdjskdj", True), ("random", False),
-    ("kontrplak", False), ("arkadaşlar", False), ("hhhhhh", False), ("hala", False), ("nbrsn", False),
+    ("kontrplak", False), ("arkadaşlar", False), ("hhhhhh", False), ("hala", False), ("shsh", True), ("dhss", True), ("sbsbs", True), ("kkkk", False), ("ssss", False), ("nbrsn", False),
 ])
 def test_laugh(word, expected):
     assert stats.is_laugh(word) is expected
@@ -96,3 +96,53 @@ def test_wrapped_single_message_and_escaping():
     data = wrapped.build(df, 2026)
     assert data["messages"] == sum(m or 0 for m in data["months"]) == sum(n for _, n in data["ranking"]) == 40
     assert data["versus"] is None and data["fastest"] is None
+
+
+def test_location_and_pin():
+    df = cp.parse_chat("\n".join([
+        "[01.01.2026 10:00:00] Ada: \u200eLocation: https://maps.google.com/?q=1.0,2.0",
+        "[01.01.2026 10:01:00] Ada: \u200eYou pinned a message.",
+        "[01.01.2026 10:02:00] Can: tamam"]))
+    assert df.media.tolist()[0] == "Konum" and len(df) == 2
+
+
+def test_words_merge_spellings():
+    df = chat(["01.01.2026 10:00 - Ada: günaydın günaydın gunaydin sey şey simdi"])
+    assert stats.top_words(df) == [("günaydın", 3)]
+
+
+def test_versus_uses_same_window():
+    rows = [f"{d:%d.%m.%Y} 10:00 - Ada: selam" for d in pd.date_range("2025-02-01", "2026-06-30")]
+    versus = wrapped.build(chat(rows), 2026)["versus"]
+    assert (versus["before"], versus["now"], versus["change"]) == (150, 150, 0)
+
+
+def test_iphone_notices_polls_and_captions():
+    df = cp.parse_chat("\n".join([
+        "[01.01.2026 10:00:00] Ada: \u200eAda added Can.",
+        "[01.01.2026 10:01:00] Ada: \u200eAda created the username @ada.",
+        "[01.01.2026 10:02:00] Ada: \u200ePOLL:", "Nereye?", "\u200eOPTION: Sahil (2 votes)",
+        "\u200e[01.01.2026 10:03:00] Can: manzara harika \u200eimage omitted",
+        "[01.01.2026 10:04:00] Can: \u200eWaiting for this message. This may take a while.",
+        "[01.01.2026 10:05:00] Can: Ada added sugar"]))
+    assert df.media.tolist()[:2] == ["Anket", "Fotoğraf"] and len(df) == 4
+    assert df.text.tolist()[:2] == ["", "manzara harika"]
+    words = dict(stats.top_words(stats.enrich(df)))
+    assert "harika" in words and "option" not in words and "omitted" not in words
+
+
+def test_swears_and_innocent_lookalikes():
+    df = chat(["01.01.2026 10:00 - Ada: amk siktir ya AMK", "01.01.2026 10:01 - Can: amk",
+               "01.01.2026 10:02 - Can: cok sikildim, film sikiciydi, bunu götür, pic attım, sıkıntı yok"])
+    assert stats.top_swears(df)[0] == ("amk", 3, "Ada", 2)
+    assert stats.overview(df)["swears"] == 4
+    data = wrapped.build(df, 2026)
+    assert data["swears"][0] == ["amk", 3, "Ada", 2] and data["swearer"] == {"user": "Ada", "n": 3}
+
+
+def test_photo_and_video_counts():
+    df = chat(["[01.01.2026 10:00:00] Ada: \u200eimage omitted", "[01.01.2026 10:01:00] Ada: \u200eimage omitted",
+               "[01.01.2026 10:02:00] Can: \u200evideo omitted"])
+    people = stats.people_table(df)
+    assert people.photos["Ada"] == 2 and people.videos["Can"] == 1
+    assert (stats.overview(df)["photos"], stats.overview(df)["videos"]) == (2, 1)

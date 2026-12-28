@@ -31,6 +31,7 @@ SENDER = re.compile(r"^(?P<user>[^:\n]{1,80}?):(?:\s(?P<text>.*))?$", re.S)
 SYSTEM = re.compile(
     r"end-to-end encrypted|uçtan uca şifreli|"
     r"^(?:.{1,80} )?(?:created (?:this )?group|grubu oluşturdu|added you|sizi ekledi|seni ekledi)\b|"
+    r"^(?:you |.{1,80} )?pinned a message|bir mesajı? sabitle(?:di|din|diniz)\b|"
     r"security code .*changed|güvenlik kodu.*değişti|"
     r"changed (?:the subject|the group|this group|their phone number)|"
     r"(?:grup|grubun) (?:adını|simgesini|açıklamasını|ayarlarını).*(?:değiştirdi|sildi)|"
@@ -48,6 +49,15 @@ OMITTED = re.compile(r"^(?P<w>[^\n]{0,80}?)\s*(?:omitted|dahil edilmedi)$", re.I
 ATTACHED = re.compile(
     r"^(?:<(?:attached|ekli|eklendi):\s*(?P<f1>[^>\n]+)>|"
     r"(?P<f2>[^\n]+\.\w{2,5}) \((?:file attached|dosya ekli|dosya eklendi)\))", re.I)
+
+LOCATION = re.compile(r"^(?:(?:live )?location|(?:canlı )?konum): https?://\S+$|^(?:live location shared|canlı konum paylaşıldı)",
+                      re.I)
+
+POLL = re.compile(r"^(?:poll|anket):\s*(?:\n|$)", re.I)
+# iPhone, WhatsApp'ın kendi yazdığı satırların başına bu görünmez işareti koyar.
+MARK = "\u200e"
+CAPTIONED = re.compile(MARK + r"(?P<tail><?[^\n\u200e]{1,80}(?:omitted|dahil edilmedi|[\w-]+\.\w{2,5})>?)\s*$", re.I)
+KEPT_NOTICE = re.compile(r"waiting for this message|bu mesaj bekleniyor|view once|tek seferlik|tek görüntüleme", re.I)
 
 MEDIA_WORDS = [
     ("Sticker", ("sticker", "çıkartma")),
@@ -68,6 +78,10 @@ def _media_type(text):
     """Mesaj medya ise türünü, değilse None döndürür."""
     if GENERIC_MEDIA.match(text):
         return "Medya"
+    if LOCATION.match(text):
+        return "Konum"
+    if POLL.match(text):
+        return "Anket"
     attached = ATTACHED.match(text)
     if attached:
         name = (attached["f1"] or attached["f2"]).strip().lower()
@@ -149,9 +163,10 @@ def _resolve_dates(rows):
 
 def parse_chat(text):
     """Metni date, user, text, kind, media sütunlu tabloya çevirir."""
-    stamps, bodies = [], []
+    stamps, bodies, raws = [], [], []
     for line in text.replace("\r\n", "\n").replace("\r", "\n").split("\n"):
-        line = INVISIBLE.sub("", line).replace("\u202f", " ").replace("\xa0", " ")
+        raw_line = line.replace("\u202f", " ").replace("\xa0", " ")
+        line = INVISIBLE.sub("", raw_line)
         match = HEADER.match(line)
         if match:
             g = match.groupdict()
@@ -159,20 +174,34 @@ def parse_chat(text):
             stamps.append((int(g[p + "a"]), int(g[p + "b"]), int(g[p + "c"]), int(g[p + "h"]),
                            int(g[p + "m"]), int(g[p + "s"] or 0), g[p + "pre"] or g[p + "post"]))
             bodies.append([g["rest"]])
+            raws.append([raw_line])
         elif bodies:
             bodies[-1].append(line)
+            raws[-1].append(raw_line)
     if not bodies:
         raise ChatParseError("Bu dosyada WhatsApp mesajı bulunamadı.")
 
     records = []
-    for date, lines in zip(_resolve_dates(stamps), bodies):
+    for date, lines, raw in zip(_resolve_dates(stamps), bodies, raws):
         match = SENDER.match("\n".join(lines).rstrip())
         if not match:
             continue
         body = EDITED.sub("", match["text"] or "").strip()
         if SYSTEM.search(match["user"]) or (len(body) < 400 and SYSTEM.search(body)):
             continue
-        media = _media_type(body)
+        # Altına yazı eklenmiş fotoğraf: türü medya, yazısı kelimelere sayılır.
+        caption = CAPTIONED.search("\n".join(raw))
+        tail = INVISIBLE.sub("", caption["tail"]).strip() if caption else ""
+        media = _media_type(tail) if tail and body.endswith(tail) else None
+        if media:
+            body = body[:-len(tail)].strip()
+        else:
+            media = _media_type(body)
+            body = "" if media else body
+        notice = len(lines) == 1 and re.search(r":\s" + MARK, raw[0])
+        if (notice and not media and not DELETED.match(body) and not CALL.match(body)
+                and not KEPT_NOTICE.search(body)):
+            continue
         kind = ("media" if media else "deleted" if DELETED.match(body)
                 else "call" if CALL.match(body) else "text")
         records.append((date, match["user"].strip().lstrip("~").strip(), body, kind, media))

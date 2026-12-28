@@ -52,17 +52,16 @@ def assign_titles(people):
 
 def _versus_last_year(df, year):
     """Geçen yılın aynı tarih aralığıyla fark (%); veri o aralığı kapsamıyorsa None."""
-    previous = df[df.date.dt.year == year - 1]
-    if previous.empty or df.date.min() > pd.Timestamp(year - 1, 1, 7):
+    start = max(df.day.min(), pd.Timestamp(year - 1, 1, 1))
+    if start.year != year - 1:
         return None
-    if df.date.max().year == year:
-        last = df.date.max()
-        limit = pd.Timestamp(year - 1, last.month, min(last.day, 28) if last.month == 2 else last.day)
-        previous = previous[previous.day <= limit]
-    if len(previous) < 20:
+    end = min(df.day.max(), pd.Timestamp(year, 12, 31))
+    # Aynı takvim aralığı: sohbet yıl içinde başladıysa iki yıl da o günden sayılır.
+    previous = int(df.day.between(start, end - pd.DateOffset(years=1)).sum())
+    current = int(df.day.between(start + pd.DateOffset(years=1), end).sum())
+    if previous < 20 or end - start - pd.Timedelta(days=365) < pd.Timedelta(days=60):
         return None
-    current = int((df.date.dt.year == year).sum())
-    return {"before": len(previous), "change": round((current / len(previous) - 1) * 100),
+    return {"before": previous, "now": current, "change": round((current / previous - 1) * 100),
             "partial": bool(df.date.max() < pd.Timestamp(year, 12, 31))}
 
 
@@ -122,6 +121,7 @@ def build(df, year, title=""):
         "fastest": {"user": replies.index[0], "t": stats.fmt_duration(replies.iloc[0])} if len(replies) > 1 and replies.iloc[0] < replies.iloc[1] else None,
         "starter": _top(people, "starts", 3) if len(people) > 1 else None,
         "asker": _top(people, "questions", 5) if len(people) > 1 else None,
+        "swears": [list(r) for r in stats.top_swears(current, 5)], "swearer": _top(people, "swears"),
         "streak": span(streak), "silence": span(silence),
         "days": [int(counts.get(d, 0)) if df.day.min() <= d <= df.day.max() else None
                  for d in pd.date_range(jan1, pd.Timestamp(year, 12, 31))],
