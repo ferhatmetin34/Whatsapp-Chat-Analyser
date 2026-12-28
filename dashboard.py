@@ -2,6 +2,7 @@
 import pandas as pd
 
 import stats
+import wrapped
 
 MAX_PEOPLE = 8
 # sütun: "Kim?" grafiğinde ve kişi tablosunda görünen ad
@@ -78,3 +79,12 @@ def build(df, title="", events=()):
         if len(people) > 2 or events else [],
         "periods": [_period(part, label, part.date.min(), part.date.max()) for label, part in parts],
     }
+
+
+def render(df, title="", events=()):
+    """Dashboard ve bütün yılların Wrapped'ı, tek dosyalık HTML."""
+    story = {"html": wrapped.template(), "years": {str(y): wrapped.build(df, y, title) for y in stats.years(df)}}
+    html = (wrapped.TEMPLATES / "dashboard.html").read_text(encoding="utf-8")
+    # Hikâye şablonu ve onu açan kod da /*DATA*/ içerir; yalnızca ilk yer tutucular doldurulur.
+    html = html.replace("/*DATA*/null", wrapped.to_json(build(df, title, events)), 1)
+    return html.replace("/*STORY*/null", wrapped.to_json(story), 1)

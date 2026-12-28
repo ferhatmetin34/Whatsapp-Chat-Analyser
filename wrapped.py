@@ -6,7 +6,7 @@ import pandas as pd
 
 import stats
 
-TEMPLATE = Path(__file__).with_name("wrapped.html")
+TEMPLATES = Path(__file__).with_name("templates")
 MAX_CARDS = 8
 
 # anahtar: (unvan, açıklama, sütun, en az kaç adet, mesaja oranlansın mı)
@@ -129,8 +129,20 @@ def build(df, year, title=""):
     }
 
 
+def to_json(data):
+    """<script> içine güvenle konabilen JSON; mesajdaki </script> sayfayı bozamaz."""
+    payload = json.dumps(data, ensure_ascii=False, separators=(",", ":")).replace("<", "\\u003c")
+    return payload.replace("\u2028", "\\u2028").replace("\u2029", "\\u2029")
+
+
+def template():
+    """Verisi boş, karakterleri ve konfetisi içinde hikâye sayfası."""
+    html = (TEMPLATES / "wrapped.html").read_text(encoding="utf-8")
+    peeps = json.loads((TEMPLATES / "peeps.json").read_text(encoding="utf-8"))
+    html = html.replace("/*PEEPS*/null", to_json(peeps))
+    return html.replace("/*CONFETTI*/", (TEMPLATES / "confetti.browser.js").read_text(encoding="utf-8"))
+
+
 def render(data):
     """Tek dosyalık, kendi başına açılan HTML."""
-    payload = json.dumps(data, ensure_ascii=False).replace("<", "\\u003c")
-    payload = payload.replace("\u2028", "\\u2028").replace("\u2029", "\\u2029")
-    return TEMPLATE.read_text(encoding="utf-8").replace("/*DATA*/null", payload)
+    return template().replace("/*DATA*/null", to_json(data), 1)

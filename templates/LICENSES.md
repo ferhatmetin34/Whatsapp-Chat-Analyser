@@ -1,0 +1,2 @@
+- `confetti.browser.js`: canvas-confetti 1.9.4, Kiril Vatev, ISC, https://github.com/catdad/canvas-confetti
+- `peeps.json`: Open Peeps by Pablo Stanley (CC0 1.0), https://www.openpeeps.com, generated with DiceBear 9.4.3

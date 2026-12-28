@@ -214,3 +214,11 @@ def test_reply_time_is_average_without_long_gaps():
     rows += ["02.01.2026 12:00 - Ada: selam", "02.01.2026 12:21 - Can: selam"]
     seconds = stats.reply_seconds(chat(rows))
     assert seconds["Ada"] == 60 and round(seconds["Can"]) == round((20 * 60 + 21 * 60) / 21)
+
+
+def test_page_embeds_data_safely():
+    evil = "</script><img src=x onerror=alert(1)>"
+    df = stats.enrich(cp.parse_chat(f"01.01.2026 10:00 - {evil}: selam\n01.01.2026 10:01 - Ada: {evil}"))
+    page = dashboard.render(df, evil)
+    assert evil not in page and "/*DATA*/null" in page and "/*STORY*/" not in page
+    assert page.count("<script") == page.count("</script")
