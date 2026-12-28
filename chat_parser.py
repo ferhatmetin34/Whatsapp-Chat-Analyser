@@ -180,6 +180,11 @@ EVENTS = [(kind, re.compile(rf"^(?:{pattern})\.?$", re.I)) for kind, pattern in 
 NOT_PEOPLE = re.compile(r"\b(?:poll|option|message|anket|seçenek|mesaj|admin|yönetici)", re.I)
 
 
+def _self(name):
+    """Bildirimlerde dosyayı dışa aktaran kişi adıyla değil "you" / "sizi" diye geçer."""
+    return "Sen" if name.lower() in ("you", "siz", "sizi", "sen", "seni") else name
+
+
 def _event(text):
     """WhatsApp bildirimi grup geçmişiyse (tür, yapan, kişiler, grup adı) döndürür."""
     text = text.strip().replace("’s icon", "'s icon")
@@ -193,7 +198,9 @@ def _event(text):
         if NOT_PEOPLE.search(whom):
             return None
         people = [p.strip() for p in re.split(r",| and | ve ", whom) if p.strip()]
-        return kind, who.strip().lstrip("~").strip(), people, g.get("name") or ""
+        # İngilizce bildirimde cümlenin noktası tırnağın içinde kalır: created the group “Kamp.”
+        name = (g.get("name") or "").removesuffix(".")
+        return kind, _self(who.strip().lstrip("~").strip()), [_self(p) for p in people], name
     return None
 
 
