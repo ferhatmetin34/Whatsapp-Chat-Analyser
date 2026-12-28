@@ -6,18 +6,18 @@ Upload a WhatsApp chat export and see what your year of talking looks like: a fu
 
 ![Three Wrapped cards from a made-up chat, one per style](docs/cards.jpg)
 
-The app is in Turkish. It reads exports from iPhone and Android, in Turkish or English. Every name and number in these screenshots is made up.
+The app works in Turkish and English: it opens in your browser's language, and one button switches it. It reads exports from iPhone and Android in either language. Every name and number in these screenshots is made up.
 
 ## What you get
 
 - **Dashboard:** who writes most, busiest days and hours, average reply times, most used words, sentences and emojis, topics, laughs, swear words, photos, voice notes and group history. Look at one year or all of them.
 - **Wrapped:** about 20 story cards per year, with character cards, the closest pair, messages left hanging and a "Who wrote this?" game.
-- **Three styles:** Baloncuk (chat bubbles), Gazete (tabloid) and Festival (concert poster). Switch any time.
+- **Three styles:** Bubbles, Tabloid and Festival (concert poster). Switch any time.
 - **PDF and sharing:** download everything as an A4 PDF, or send a card through the phone's share menu.
 
 | Start page | Dashboard | Wrapped |
 | --- | --- | --- |
-| ![Start page](docs/start.jpg) | ![Dashboard in the Baloncuk style](docs/dashboard.jpg) | ![A Wrapped card in the Festival style](docs/wrapped.jpg) |
+| ![Start page](docs/start.jpg) | ![Dashboard in the Bubbles style](docs/dashboard.jpg) | ![A Wrapped card in the Festival style](docs/wrapped.jpg) |
 
 ## Privacy
 

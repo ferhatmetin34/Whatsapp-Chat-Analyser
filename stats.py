@@ -9,6 +9,8 @@ import numpy as np
 import pandas as pd
 from urlextract import URLExtract
 
+import english
+
 AYLAR = ["Ocak", "Şubat", "Mart", "Nisan", "Mayıs", "Haziran", "Temmuz", "Ağustos",
          "Eylül", "Ekim", "Kasım", "Aralık"]
 GUNLER = ["Pazartesi", "Salı", "Çarşamba", "Perşembe", "Cuma", "Cumartesi", "Pazar"]
@@ -35,8 +37,8 @@ where which who will with would yeah yes you your
 
 URL = re.compile(r"(?:https?://|www\.)\S+", re.I)
 WORD = re.compile(r"[^\W\d_]+(?:['’][^\W\d_]+)*")
-SYLLABLE_LAUGH = re.compile(r"^(?:a?(?:ha){2,}h*|e?(?:he){2,}h*|(?:hi){2,}h*|(?:hı){2,}h*|(?:ah){2,}|(?:eh){2,}|"
-                            r"(?=.*h.*h)(?=.*a)[ah]{4,}|lo+l|lmf?ao+|xd+)$")
+SYLLABLE_LAUGH = re.compile(r"^(?:a?(?:ha){2,}h*|[bmw]+(?:ha){2,}h*|e?(?:he){2,}h*|(?:hi){2,}h*|(?:hı){2,}h*|(?:ah){2,}|(?:eh){2,}|"
+                            r"(?=.*h.*h)(?=.*a)[ah]{4,}|lo+l(?:ol)*|lmf?ao+|rofl|xd+)$")
 KEYS = set("asdfghjklş")
 MASH = re.compile(r"^[sdfghjkbş]{4,}$")
 VOWELS = set("aeıioöuü")
@@ -50,6 +52,8 @@ def lower_tr(text):
 
 FOLD = str.maketrans("çğıöşüâîû", "cgiosuaiu")
 STOP_FOLDED = {w.translate(FOLD) for w in STOPWORDS}
+# Kesme işareti yazılmayan hâller de atlanır: dont, thats.
+STOP_EN = english.STOPWORDS | {w.replace("'", "") for w in english.STOPWORDS}
 
 
 # (gösterilecek yazım, kelimenin tamamına uyan kalıp). Türkçe harfsiz yazımda masum bir kelimeyle
@@ -78,10 +82,16 @@ HITAPLAR = {w: name for name, forms in {
     "kanka": "kanka kankam kanki kankacım", "dostum": "dostum", "hocam": "hocam", "abi": "abi abicim abim",
     "abla": "abla ablacım ablam", "kardeşim": "kardeşim kardesim kardeş kardes", "reis": "reis", "moruk": "moruk",
 }.items() for w in forms.split()}
-GUNAYDIN = re.compile(r"\b(?:g[üu]nayd[ıi]n\w*|good morning)\b", re.I)
+# İngilizcede tek başına "morning" ancak kısa bir selamsa sayılır, "morning meeting" sayılmaz.
+GUNAYDIN = re.compile(r"\b(?:g[üu]nayd[ıi]n\w*|good ?morning)\b|^\W*(?:gm|g?morning)\b"
+                      r"(?!\W+(?:meeting|shift|class|run|coffee|flight|train|person))\W*(?:[^\W\d_]+\W*){0,2}$", re.I)
 # Konu: harfsiz yazımla karşılaştırılan kelime başlangıçları; "=" ile başlayan kelimenin tamamı olmalı.
-KONULAR = {name: re.compile("(?:" + "|".join(
-    p[1:] + "$" if p[0] == "=" else p for p in patterns.split()) + ")") for name, patterns in {
+def _topic_rules(topics):
+    return {name: re.compile("(?:" + "|".join(p[1:] + "$" if p[0] == "=" else p for p in patterns.split()) + ")")
+            for name, patterns in topics.items()}
+
+
+KONULAR = _topic_rules({
     "Yemek": "yemek yemeg kahvalti =aksamyemegi pizza =doner =donerci burger =corba tavuk =pilav makarna lahmacun =ackim =aciktim restoran =tatli",
     "Kahve ve çay": "kahve =cay =cayi =caya =caylar latte espresso starbucks",
     "Uyku": "uyku uyudu uyuy uyuya uyan uyuk uyus =yatiyorum =yaticam =yatak",
@@ -94,23 +104,25 @@ KONULAR = {name: re.compile("(?:" + "|".join(
     "Hava": "=hava =havalar =havada =havasi =havaya yagmur =kar =soguk =sicak gunes",
     "Alışveriş ve para": "=para =parayi =paranin fiyat indirim =kargo kargom siparis market alisveris trendyol",
     "Sağlık": "hasta doktor ilac agri =grip =ates eczane",
-}.items()}
+})
+TOPICS_EN = _topic_rules(english.TOPIC_WORDS)
+SWEARS_EN = [(name, re.compile(f"(?:{pattern})$")) for name, pattern in english.SWEARS] + SWEARS
 
 
 @lru_cache(maxsize=100_000)
-def topics_of(word):
+def topics_of(word, in_english=False):
     plain = word.translate(FOLD).split("'")[0]
-    return tuple(name for name, rule in KONULAR.items() if rule.match(plain))
+    return tuple(name for name, rule in (TOPICS_EN if in_english else KONULAR).items() if rule.match(plain))
 
 
 @lru_cache(maxsize=100_000)
-def swear_of(word):
+def swear_of(word, in_english=False):
     """Kelime küfürse sayıldığı ortak yazımı, değilse None döndürür."""
-    return next((name for name, pattern in SWEARS if pattern.match(word)), None)
+    return next((name for name, pattern in (SWEARS_EN if in_english else SWEARS) if pattern.match(word)), None)
 
 
 @lru_cache(maxsize=100_000)
-def is_laugh(word):
+def is_laugh(word, in_english=False):
     """haha, hehe ve klavyeye rastgele basılan (sjdkdk) gülmeleri tanır."""
     if SYLLABLE_LAUGH.match(word):
         return True
@@ -122,8 +134,11 @@ def is_laugh(word):
     consonants = sum(c not in VOWELS for c in word) / len(word)
     home_row = sum(c in KEYS for c in word) / len(word)
     # Tek harfin uzatılması (hhhhh, kkkk) gülme sayılmasın diye çeşit aranır.
-    return consonants >= .7 and home_row >= .6 and len(set(word)) >= 3 and \
-        re.search(r"[^aeıioöuü]{4}", word) is not None
+    if len(set(word)) < 3 or re.search(r"[^aeıioöuü]{4}", word) is None:
+        return False
+    if in_english:  # backslash, angst ve highlights gibi kelimeler ünsüz yığını içerir; ölçü daha sıkı
+        return consonants >= .75 and home_row >= .8 and "y" not in word and word != "flashlights"
+    return consonants >= .7 and home_row >= .6
 
 
 def _emojis(text):
@@ -134,10 +149,18 @@ def _emojis(text):
     return [e + "\ufe0f" if e + "\ufe0f" in emoji.EMOJI_DATA else e for e in found]
 
 
+def is_english(text):
+    """Sohbetin İngilizce yazılıp yazılmadığı; kelime listeleri buna göre seçilir."""
+    turkish = text.str.contains("[ışğİŞĞ]", regex=True).mean()
+    return bool(turkish <= .02 and text.str.contains(english.COMMON).mean() > .08)
+
+
 def enrich(df):
     """Mesaj başına bir kez hesaplanan özellikleri ekler."""
     df = df.copy()
     turkish = df.text.str.contains("[ışğİŞĞ]", regex=True).mean() > .02
+    in_english = is_english(df.text)
+    stop, pet_names = (STOP_EN, english.PETS) if in_english else (STOP_FOLDED, HITAPLAR)
     lower = lower_tr if turkish else str.lower
     n_words, words, laughs, emojis, links, swears = [], [], [], [], [], []
     laugh_words, pets, topics, randoms, all_words = [], [], [], [], []
@@ -152,18 +175,18 @@ def enrich(df):
         clean = re.sub(r"@\S+", " ", URL.sub(" ", text))
         tokens = [lower(w).replace("’", "'") for w in WORD.findall(clean)]
         icons = _emojis(text)
-        funny = [is_laugh(w) for w in tokens]
+        funny = [is_laugh(w, in_english) for w in tokens]
         n_words.append(len(tokens))
         all_words.append([w for w, f in zip(tokens, funny) if not f])
-        words.append([w for w in all_words[-1] if len(w) > 1 and w.translate(FOLD) not in STOP_FOLDED])
+        words.append([w for w in all_words[-1] if len(w) > 1 and w.translate(FOLD) not in stop])
         laughs.append(any(funny) or any(e in LAUGH_EMOJI for e in icons))
         emojis.append(icons)
         links.append(len(found))
-        swears.append([s for s in map(swear_of, tokens) if s])
+        swears.append([s for s in (swear_of(w, in_english) for w in tokens) if s])
         laugh_words.append([w for w, f in zip(tokens, funny) if f])
         randoms.append(any(not SYLLABLE_LAUGH.match(w) for w in laugh_words[-1]))
-        pets.append([HITAPLAR[w] for w in tokens if w in HITAPLAR])
-        topics.append(list(dict.fromkeys(t for w in tokens for t in topics_of(w))))
+        pets.append([pet_names[w] for w in tokens if w in pet_names])
+        topics.append(list(dict.fromkeys(t for w in tokens for t in topics_of(w, in_english))))
     df["n_words"], df["words"], df["laugh"], df["emojis"], df["links"], df["swears"] = (
         n_words, words, laughs, emojis, links, swears)
     df["laugh_words"], df["pets"], df["topics"] = laugh_words, pets, topics
@@ -440,26 +463,33 @@ def overview(df):
     }
 
 
-def fmt_int(n):
-    return f"{int(n):,}".replace(",", ".")
+def fmt_int(n, lang="tr"):
+    return f"{int(n):,}" if lang == "en" else f"{int(n):,}".replace(",", ".")
 
 
-def fmt_date(d, year=False):
-    return f"{d.day} {AYLAR[d.month - 1]}" + (f" {d.year}" if year else "")
+def fmt_date(d, year=False, lang="tr"):
+    months = english.MONTHS if lang == "en" else AYLAR
+    return f"{d.day} {months[d.month - 1]}" + (f" {d.year}" if year else "")
 
 
-def fmt_duration(seconds, fine=False):
+def fmt_weekday(d, lang="tr"):
+    return (english.DAYS if lang == "en" else GUNLER)[d.weekday()]
+
+
+def fmt_duration(seconds, fine=False, lang="tr"):
     """fine=True 10 dakikanın altında saniyeyi de yazar."""
     seconds = int(round(seconds))
+    sec, minute, hour, day, under = (("sec", "min", "h", "d", "under 1 min") if lang == "en"
+                                     else ("sn", "dk", "sa", "gün", "1 dk altı"))
     if fine and 60 <= seconds < 600 and seconds % 60:
-        return f"{seconds // 60} dk {seconds % 60} sn"
+        return f"{seconds // 60} {minute} {seconds % 60} {sec}"
     if seconds < 60:
         # Android dakikaya yuvarlar; aynı dakikadaki cevap 0 saniye görünür.
-        return f"{seconds} sn" if seconds else "1 dk altı"
+        return f"{seconds} {sec}" if seconds else under
     minutes = round(seconds / 60)
     if minutes < 60:
-        return f"{minutes} dk"
+        return f"{minutes} {minute}"
     if minutes >= 1440:
         days, hours = divmod(round(minutes / 60), 24)
-        return f"{days} gün" + (f" {hours} sa" if hours else "")
-    return f"{minutes // 60} sa" + (f" {minutes % 60} dk" if minutes % 60 else "")
+        return f"{days} {day}" + (f" {hours} {hour}" if hours else "")
+    return f"{minutes // 60} {hour}" + (f" {minutes % 60} {minute}" if minutes % 60 else "")

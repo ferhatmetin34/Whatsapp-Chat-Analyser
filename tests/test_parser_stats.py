@@ -1,5 +1,6 @@
 import io
 import json
+import re
 import zipfile
 
 import pandas as pd
@@ -8,6 +9,7 @@ import pytest
 import chat_parser as cp
 import stats
 import dashboard
+import english
 import wrapped
 
 
@@ -274,3 +276,43 @@ def test_quiz_skips_private_repeated_and_short_messages():
 def test_page_offers_pdf_and_share():
     page = dashboard.render(chat(["01.01.2026 10:00 - Ada: a", "01.01.2026 10:05 - Can: b"]), "Deneme")
     assert "PDF indir" in page and 'data-al="pay"' in page and "pdfYap" in page
+
+
+def test_english_page_has_no_turkish_left():
+    for template, pairs in (("wrapped", english.WRAPPED), ("dashboard", english.DASHBOARD), ("giris", english.START)):
+        html = english.translate((wrapped.TEMPLATES / f"{template}.html").read_text(encoding="utf-8"), pairs)
+        html = re.sub(r"(?m)(?:^|(?<=[\s;]))//.*|/\*.*?\*/", "", html)
+        html = html.replace("/ı/g", "").replace("'aş'", "")  # dosya adı ve yazı tipi yoklaması
+        assert not re.findall(r".{0,30}[çğışöüÇĞİŞÖÜ].{0,30}", html)
+
+
+def test_translation_fails_when_template_changes():
+    with pytest.raises(ValueError):
+        english.translate("<p>Merhaba</p>", {"Selam": "Hi"})
+
+
+def test_every_label_has_english():
+    assert set(english.MEASURES) == set(dashboard.MEASURES)
+    assert set(english.TITLES) == set(wrapped.TITLES) | {wrapped.FALLBACK[0]}
+    assert set(english.TOPICS) == set(stats.KONULAR) == set(stats.TOPICS_EN)
+
+
+def test_english_numbers_dates_and_page():
+    assert stats.fmt_int(12345, "en") == "12,345" and stats.fmt_date(pd.Timestamp(2026, 7, 18), True, "en") == "18 July 2026"
+    assert stats.fmt_duration(108, True, "en") == "1 min 48 sec" and stats.fmt_duration(0, lang="en") == "under 1 min"
+    df = chat(["01.01.2026 10:00 - Ada: İyi yıllar", "01.02.2026 21:05 - Can: sağ ol"])
+    data = dashboard.build(df, lang="en")
+    assert data["periods"][0]["busiest"]["date"] == "1 January 2026" and data["measures"]["photos"] == "Photos"
+    assert '<html lang="en">' in dashboard.render(df, "Deneme", lang="en")
+
+
+def test_english_chat_uses_english_word_lists():
+    df = chat([f"01.01.2026 10:{i:02} - {'Ada' if i % 2 else 'Can'}: {text}" for i, text in enumerate([
+        "Good morning babe", "morning!", "the morning meeting is long", "damn, that is a shitty backslash", "asdfghjk",
+        "we have to book the hotel for the trip", "dont forget the coffee and the pizza", "I love the highlights"])])
+    assert stats.is_english(df.text) and not stats.is_english(chat(["01.01.2026 10:00 - Ada: iyi akşamlar"]).text)
+    assert df.morning_wish.sum() == 2 and df.random.sum() == 1 and df.pets.sum() == ["babe"]
+    assert sorted(df.swears.sum()) == ["damn", "shit"]
+    words = dict(stats.top_words(df, 50))
+    assert "dont" not in words and "the" not in words and words["hotel"] == 1
+    assert {"Gezi", "Yemek", "Kahve ve çay", "İş ve okul"} <= set(df.topics.sum())
