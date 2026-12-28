@@ -138,4 +138,6 @@ function izle(){const f=document.createElement('iframe');f.title='Wrapped';f.src
 $('kapat').onclick=()=>film.close();film.addEventListener('close',()=>film.querySelector('iframe')?.remove());
 addEventListener('message',e=>{const f=film.querySelector('iframe');if(f&&e.source===f.contentWindow&&RENK[e.data?.stil]){st.t=e.data.stil;st.secti=true;ciz()}});
 window.pano={st,ciz};ciz();
+// Diğer stillerin yazı tipleri önceden iner, stil değişince yedek yazı tipi görünmez.
+for(const y of ['400 40px "Paytone One"','400 40px Anton','400 40px Shrikhand','500 16px Figtree','500 16px Archivo','500 16px Outfit'])document.fonts.load(y,'aş').catch(()=>{});
 }</script></body></html>

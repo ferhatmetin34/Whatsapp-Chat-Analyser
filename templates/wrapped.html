@@ -171,5 +171,8 @@ X.onscroll=()=>{const i=Math.round(X.scrollLeft/X.clientWidth);if(Q[i])gos(i)};
 $('ileri').onclick=()=>git(n==Q.length-1?0:n+1);$('geri').onclick=()=>git(Math.max(0,n-1));$('stil').onclick=sec;
 X.onkeydown=e=>{const d={ArrowRight:1,ArrowLeft:-1}[e.key];if(d){e.preventDefault();git(Math.max(0,Math.min(Q.length-1,n+d)))}};
 const yer=()=>{sigdir(X);X.scrollTo({left:Math.max(n,0)*X.clientWidth,behavior:'instant'})};ro=new ResizeObserver(yer);ro.observe(X);document.fonts.ready.then(yer);gos(bas);X.focus({preventScroll:true})};
-window.hikaye={ac,sec};const istenen=/*STIL*/null;istenen?ac(istenen):sec();
+window.hikaye={ac,sec};const istenen=/*STIL*/null;
+// Yazı tipleri gelmeden çizilirse yedek yazı tipi bir an görünür; en çok 1,2 saniye beklenir.
+const yazilar=['400 40px "Paytone One"','400 40px Anton','400 40px Shrikhand','500 16px Figtree','500 16px Archivo','500 16px Outfit'].map(y=>document.fonts.load(y,'aş'));
+Promise.race([Promise.allSettled(yazilar),new Promise(r=>setTimeout(r,1200))]).then(()=>istenen?ac(istenen):sec());
 }</script></body></html>
