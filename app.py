@@ -37,7 +37,7 @@ def show_result():
     </style>""")
     with st.container(horizontal=True, key="ust"):
         st.button("Başka sohbet", on_click=start_over, icon=":material/arrow_back:")
-        st.download_button("İndir", st.session_state.page, "sohbet-analizi.html", "text/html",
+        st.download_button("Sayfayı indir", st.session_state.page, "sohbet-analizi.html", "text/html",
                            icon=":material/download:", on_click="ignore")
     st.iframe(st.session_state.page, height=800)
 
@@ -62,9 +62,7 @@ def show_start():
         "**Android:** Sohbeti aç, üç nokta, **Diğer**, **Sohbeti dışa aktar**.\n\n"
         "Sorduğunda medyasız olanı seç. Dosya küçük olur, analiz için fotoğrafların kendisi gerekmez.")
     st.caption("Dosyan diske kaydedilmez. Sayfayı kapattığında oturumunla birlikte silinir.")
-    st.caption("Ferhat Metin · [LinkedIn](https://linkedin.com/in/ferhat-metin) · "
-               "[Kaggle](https://kaggle.com/ferhatmetin34) · [GitHub](https://github.com/ferhatmetin34) · "
-               "ferhatmetin34@gmail.com")
+    st.caption("Ferhat Metin · [LinkedIn](https://linkedin.com/in/ferhat-metin)")
 
 
 if "page" in st.session_state:

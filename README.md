@@ -1,6 +1,6 @@
 # Whatsapp-Chat-Analyser
 
-WhatsApp sohbetini yükle, bütün istatistiklerini tek dashboard'da gör ve yılın Wrapped'ını izle. Üç stil var: Baloncuk, Gazete, Festival.
+WhatsApp sohbetini yükle, bütün istatistiklerini tek dashboard'da gör ve yılın Wrapped'ını izle. Üç stil var: Baloncuk, Gazete, Festival. Sonuçlar PDF olarak indirilir, özet kartı ve PDF telefonun paylaşma menüsüyle gönderilir; ikisi de ziyaretçinin tarayıcısında hazırlanır.
 
 ## Çalıştırma
 
