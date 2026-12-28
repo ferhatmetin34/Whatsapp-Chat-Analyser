@@ -269,3 +269,8 @@ def test_quiz_skips_private_repeated_and_short_messages():
     data = wrapped.build(df, 2026)
     assert len(data["quiz"]) == 6
     assert all(data[k] is None for k in ("swear", "photo", "random", "pairs", "left"))
+
+
+def test_page_offers_pdf_and_share():
+    page = dashboard.render(chat(["01.01.2026 10:00 - Ada: a", "01.01.2026 10:05 - Can: b"]), "Deneme")
+    assert "PDF indir" in page and 'data-al="pay"' in page and "pdfYap" in page

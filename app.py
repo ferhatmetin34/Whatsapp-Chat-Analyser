@@ -37,7 +37,7 @@ def show_result():
     </style>""")
     with st.container(horizontal=True, key="ust"):
         st.button("Başka sohbet", on_click=start_over, icon=":material/arrow_back:")
-        st.download_button("İndir", st.session_state.page, "sohbet-analizi.html", "text/html",
+        st.download_button("Sayfayı indir", st.session_state.page, "sohbet-analizi.html", "text/html",
                            icon=":material/download:", on_click="ignore")
     st.iframe(st.session_state.page, height=800)
 
